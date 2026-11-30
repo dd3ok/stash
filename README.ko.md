@@ -93,8 +93,8 @@ stash uninstall rare-skill
 |---|---|---|
 | Codex | `$stash ...` | `allow_implicit_invocation: false`로 차단 |
 | Claude Code | `/stash:stash ...` | `disable-model-invocation: true`로 차단 |
-| Antigravity IDE | 요청에서 `stash`를 이름으로 언급 | 스킬 단위 수동 호출 설정이 문서화되지 않음 |
-| Antigravity CLI | `/stash ...` | 스킬 단위 수동 호출 설정이 문서화되지 않음 |
+| Antigravity IDE | `/stash ...` | `disable-model-invocation: true`로 차단 (실제 실행 확인 전) |
+| Antigravity CLI | `/stash ...` | `disable-model-invocation: true`로 차단 (실제 실행 확인 전) |
 
 Antigravity 생성 어댑터는 지원을 선언하기 전에 대상 `agy` 버전에서 직접
 확인해야 합니다.

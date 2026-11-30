@@ -94,8 +94,8 @@ targets. `stash help` is the authority for command syntax.
 |---|---|---|
 | Codex | `$stash ...` | Disabled by `allow_implicit_invocation: false` |
 | Claude Code | `/stash:stash ...` | Disabled by `disable-model-invocation: true` |
-| Antigravity IDE | Mention `stash` by name | No documented skill-level manual-only field |
-| Antigravity CLI | `/stash ...` | No documented skill-level manual-only field |
+| Antigravity IDE | `/stash ...` | Disabled by `disable-model-invocation: true` (live check pending) |
+| Antigravity CLI | `/stash ...` | Disabled by `disable-model-invocation: true` (live check pending) |
 
 Generated Antigravity adapters require a live check against the target `agy`
 version before support is claimed.

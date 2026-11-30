@@ -7372,7 +7372,7 @@ import path9 from "node:path";
 
 // src/types.ts
 var RESULT_SCHEMA_VERSION = 2;
-var INDEX_SCHEMA_VERSION = 4;
+var INDEX_SCHEMA_VERSION = 5;
 var StashError = class extends Error {
   exitCode;
   code;
@@ -7805,7 +7805,7 @@ async function includeManagedCatalog(catalogs, managedRoot) {
       enabled: true,
       trust: "unreviewed",
       followSymlinks: false,
-      compatibility: ["codex", "claude-code", "antigravity"]
+      compatibility: []
     }
   ];
 }
@@ -8223,6 +8223,43 @@ async function scanCatalog(catalog, now = Date.now) {
   }
   return buildIndex(catalog, await discoverCandidates(catalog), now);
 }
+async function scanSkill(catalog, ref) {
+  const prefix = `${catalog.id}:`;
+  if (!ref.startsWith(prefix)) return void 0;
+  const relativeDirectory = ref.slice(prefix.length);
+  const segments = relativeDirectory === "." ? [] : relativeDirectory.split("/");
+  if (segments.some((segment) => !segment || segment === "." || segment === "..")) return void 0;
+  let root;
+  try {
+    root = await realpath2(path3.resolve(catalog.root));
+  } catch {
+    return void 0;
+  }
+  const warnings = [];
+  const { maxDepth, ignore, effectiveCatalog } = await loadManifest(root, catalog, warnings);
+  if (segments.length > maxDepth) return void 0;
+  let directory = root;
+  for (const segment of segments) {
+    if (ignore.has(segment) || segment.startsWith(".")) return void 0;
+    const entry = (await readdir(directory, { withFileTypes: true })).find((item) => item.name === segment);
+    if (!entry?.isDirectory()) return void 0;
+    directory = path3.join(directory, segment);
+  }
+  const entries = await readdir(directory, { withFileTypes: true });
+  if (!entries.some((entry) => entry.isFile() && entry.name === "SKILL.md")) return void 0;
+  const skillFile = path3.join(directory, "SKILL.md");
+  const info = await stat2(skillFile);
+  const sidecarPath = path3.join(directory, "stash.meta.yaml");
+  let sidecar;
+  try {
+    const sidecarInfo = await stat2(sidecarPath);
+    if (sidecarInfo.isFile()) sidecar = { sidecarFile: sidecarPath, sidecarModifiedMs: sidecarInfo.mtimeMs, sidecarSize: sidecarInfo.size };
+  } catch {
+    sidecar = void 0;
+  }
+  const record = await buildRecord(root, { skillFile, ...sidecar, modifiedMs: info.mtimeMs, size: info.size }, effectiveCatalog, warnings);
+  return record?.ref === ref ? { root, record } : void 0;
+}
 async function buildIndex(catalog, discovered, now) {
   const warnings = [...discovered.warnings];
   const records = [];
@@ -8465,7 +8502,16 @@ function validateClassification(value) {
       }
     }
   }
+  if (value.keywords !== void 0) {
+    if (!Array.isArray(value.keywords) || value.keywords.length > MAX_KEYWORDS || value.keywords.some((keyword) => typeof keyword !== "string" || normalizeKeyword(keyword) !== keyword || !keyword || keyword.length > MAX_KEYWORD_LENGTH) || new Set(value.keywords.map(keywordIdentity)).size !== value.keywords.length) {
+      throw new StashError("invalid-classification", `Keywords are up to ${MAX_KEYWORDS} distinct one-line phrases of 1\u2013${MAX_KEYWORD_LENGTH} characters.`, 2);
+    }
+  }
 }
+var MAX_KEYWORDS = 8;
+var MAX_KEYWORD_LENGTH = 40;
+var normalizeKeyword = (value) => value.normalize("NFKC").replace(/\s+/gu, " ").trim();
+var keywordIdentity = (value) => normalizeKeyword(value).toLocaleLowerCase("und");
 async function readClassifications(root) {
   if (!root) return { version: 1, skills: {} };
   try {
@@ -8479,6 +8525,10 @@ async function readClassifications(root) {
     if (data.version !== 1 || !data.skills || typeof data.skills !== "object" || Array.isArray(data.skills)) throw new Error("Invalid classification file.");
     for (const [ref, entry] of Object.entries(data.skills)) {
       if (!/^[a-z0-9][a-z0-9._-]*:.+$/u.test(ref)) throw new Error("Invalid classification ref.");
+      if (Array.isArray(entry.keywords) && entry.keywords.every((keyword) => typeof keyword === "string")) {
+        const seen = /* @__PURE__ */ new Set();
+        entry.keywords = entry.keywords.map(normalizeKeyword).filter((keyword) => keyword && !seen.has(keywordIdentity(keyword)) && seen.add(keywordIdentity(keyword)));
+      }
       validateClassification(entry);
     }
     return data;
@@ -8506,13 +8556,13 @@ function classifyIndexes(indexes, data) {
       const entry = data.skills[record.ref];
       if (!entry) return record;
       if (entry.contentHash !== record.contentHash) {
-        warnings.push({ code: "classification-stale", ref: record.ref, message: "SKILL.md changed; review its category and purpose with classify." });
-        return record;
+        warnings.push({ code: "classification-stale", ref: record.ref, message: "SKILL.md changed; kept the category, review its category and purpose with classify." });
+        return { ...record, group: entry.group, ...entry.keywords?.length ? { keywords: entry.keywords } : {} };
       }
       if (entry.source && Object.entries(entry.source).some(([key, value]) => record.source[key] && record.source[key] !== value)) {
         warnings.push({ code: "classification-source-conflict", ref: record.ref, message: "Preserved recorded source over conflicting local attribution." });
       }
-      return { ...record, group: entry.group, purpose: entry.purpose, source: { ...entry.source, ...record.source } };
+      return { ...record, group: entry.group, purpose: entry.purpose, ...entry.keywords?.length ? { keywords: entry.keywords } : {}, source: { ...entry.source, ...record.source } };
     }) })),
     warnings
   };
@@ -9068,6 +9118,25 @@ async function loadSnapshot(configuration, cacheDir, now, force = false) {
 
 // src/stash-catalog.ts
 var literal = (value) => value.normalize("NFKC").toLocaleLowerCase("und").trim();
+var collapse = (value) => value.replace(/\s+/gu, " ");
+function parseTerms(text) {
+  return [...text.matchAll(/"([^"]*)"|(\S+)/gu)].map((match) => collapse((match[1] ?? match[2] ?? "").trim())).filter(Boolean);
+}
+var WORD_CHARACTER = /[a-z0-9]/u;
+var JOINERS = /(?<=[a-z0-9])[-_/.](?=[a-z0-9])/gu;
+function startsWord(field, term) {
+  for (let index = field.indexOf(term); index >= 0; index = field.indexOf(term, index + 1)) {
+    if (index === 0 || !WORD_CHARACTER.test(field[index - 1])) return true;
+  }
+  return false;
+}
+function matchesTerm(field, term) {
+  if (/[^\x00-\x7f]/u.test(term)) {
+    return field.includes(term) || field.replace(/ /gu, "").includes(term.replace(/ /gu, ""));
+  }
+  if (!WORD_CHARACTER.test(term[0] ?? "")) return field.includes(term);
+  return startsWord(field, term) || startsWord(field.replace(JOINERS, ""), term.replace(JOINERS, ""));
+}
 function toListedSkill(record) {
   return {
     ref: record.ref,
@@ -9075,6 +9144,7 @@ function toListedSkill(record) {
     name: record.name,
     description: record.purpose ?? compactDescription(record.description),
     ...record.group ? { group: record.group } : {},
+    ...record.keywords?.length ? { keywords: record.keywords } : {},
     compatibility: record.compatibility,
     trust: record.trust,
     source: record.source,
@@ -9250,8 +9320,13 @@ var StashCatalogImplementation = class {
       return finish(result.total > 1 ? "ambiguous-exact" : result.total ? "ok" : "no-match");
     }
     const text = literal(request.text ?? "");
-    if (request.text !== void 0 && !text) return finish("invalid-request");
-    records = records.filter((record) => !text || [record.name, record.description, record.purpose ?? "", record.source.id ?? "", record.source.displayName ?? "", record.source.url ?? ""].some((field) => literal(field).includes(text)));
+    const terms = parseTerms(text);
+    if (request.text !== void 0 && !terms.length) return finish("invalid-request");
+    records = records.filter((record) => {
+      if (!terms.length) return true;
+      const fields = [record.name, record.description, record.purpose ?? "", ...record.keywords ?? [], record.source.id ?? "", record.source.displayName ?? "", record.source.url ?? ""].map((field) => collapse(literal(field)));
+      return terms.every((term) => fields.some((field) => matchesTerm(field, term)));
+    });
     records.sort((a, b) => (a.group ?? "").localeCompare(b.group ?? "", "en") || sourceSortKey(a).localeCompare(sourceSortKey(b), "en") || a.name.localeCompare(b.name, "en") || a.ref.localeCompare(b.ref, "en"));
     result.total = records.length;
     result.summary = summarizeList(records);
@@ -9282,21 +9357,31 @@ var StashCatalogImplementation = class {
       };
     }
     const registrations = this.#configuration.catalogs.filter((c) => c.enabled !== false && c.id === request.ref.split(":")[0]);
-    const indexes = [];
-    for (const catalog of registrations) indexes.push((await scanCatalog(catalog, this.#now)).index);
     let record;
-    let index;
-    for (const candidateIndex of indexes) {
-      const candidate = candidateIndex.records.find(
-        (item) => item.ref === request.ref
-      );
-      if (candidate) {
-        record = candidate;
-        index = candidateIndex;
+    let catalogRoot;
+    for (const catalog of registrations) {
+      const found = await scanSkill(catalog, request.ref).catch(() => void 0);
+      if (found) {
+        record = found.record;
+        catalogRoot = found.root;
         break;
       }
     }
-    if (!record || !index) {
+    if (!record) {
+      const indexes = [];
+      for (const catalog of registrations) indexes.push((await scanCatalog(catalog, this.#now)).index);
+      for (const candidateIndex of indexes) {
+        const candidate = candidateIndex.records.find(
+          (item) => item.ref === request.ref
+        );
+        if (candidate) {
+          record = candidate;
+          catalogRoot = candidateIndex.root;
+          break;
+        }
+      }
+    }
+    if (!record || !catalogRoot) {
       return {
         schemaVersion: RESULT_SCHEMA_VERSION,
         status: "not-found",
@@ -9313,10 +9398,10 @@ var StashCatalogImplementation = class {
       };
     }
     const skillRoot = path9.dirname(
-      path9.resolve(index.root, record.relativeSkillFile)
+      path9.resolve(catalogRoot, record.relativeSkillFile)
     );
     const candidatePath = path9.resolve(skillRoot, normalizedResource);
-    if (!isPathInside(skillRoot, candidatePath) || !isPathInside(index.root, candidatePath)) {
+    if (!isPathInside(skillRoot, candidatePath) || !isPathInside(catalogRoot, candidatePath)) {
       return {
         schemaVersion: RESULT_SCHEMA_VERSION,
         status: "resource-outside-skill",
@@ -9328,7 +9413,7 @@ var StashCatalogImplementation = class {
     let resolvedSize = 0;
     try {
       resolvedPath = await realpath5(candidatePath);
-      if (!isPathInside(skillRoot, resolvedPath) || !isPathInside(index.root, resolvedPath)) {
+      if (!isPathInside(skillRoot, resolvedPath) || !isPathInside(catalogRoot, resolvedPath)) {
         return {
           schemaVersion: RESULT_SCHEMA_VERSION,
           status: "resource-outside-skill",
@@ -9804,19 +9889,6 @@ var StashLifecycleImplementation = class {
       "Managed journal root"
     );
     await this.#assertManagedLayout();
-    const manifestPath = path11.join(this.#managedRoot, "stash.catalog.yaml");
-    try {
-      await writeFile3(
-        manifestPath,
-        "schemaVersion: 1\nid: managed\ndefaults:\n  trust: unreviewed\n  compatibility:\n    - codex\n    - claude-code\n    - antigravity\nskillDiscovery:\n  ignore:\n    - .stash\n",
-        { encoding: "utf8", flag: "wx" }
-      );
-    } catch (error) {
-      const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
-      if (code !== "EEXIST") {
-        throw error;
-      }
-    }
   }
   async #hasSafeRecordsRoot() {
     const managedType = await pathType(this.#managedRoot);
@@ -10775,10 +10847,89 @@ var StashLifecycleImplementation = class {
       if (classification.source === void 0 && previous?.contentHash === classification.contentHash && previous.source !== void 0) {
         classification.source = previous.source;
       }
+      if (classification.keywords === void 0 && previous?.keywords?.length) {
+        classification.keywords = previous.keywords;
+      }
       data.skills[ref] = classification;
       await writeClassifications(this.#managedRoot, data);
       return { status: "classified", ref };
     });
+  }
+  /**
+   * Adds or removes user-confirmed search phrases on a classified skill.
+   * A phrase the current metadata already finds is reported, not stored.
+   */
+  async keyword(request) {
+    const add = (request.add ?? []).map(normalizeKeyword);
+    const remove = new Set((request.remove ?? []).map(keywordIdentity));
+    if (!/^[a-z0-9][a-z0-9._-]*:.+$/u.test(request.ref) || !/^sha256:[a-f0-9]{64}$/u.test(request.contentHash) || !add.length && !remove.size) {
+      throw new StashError("invalid-argument", "keyword requires an exact catalog ref, --expected-hash, and --add or --remove.", 2);
+    }
+    if (add.some((phrase) => !phrase || phrase.length > MAX_KEYWORD_LENGTH)) {
+      throw new StashError("invalid-classification", `A keyword is one line of 1\u2013${MAX_KEYWORD_LENGTH} characters.`, 2);
+    }
+    const catalog = await createStashCatalog({ ...this.#options, managedRoot: this.#managedRoot });
+    const selected = await catalog.read({ ref: request.ref, expectedHash: request.contentHash });
+    if (selected.status !== "ok") {
+      throw new StashError(selected.status, "Keywords require the current, readable SKILL.md content hash.", 3);
+    }
+    const current = (await readClassifications(this.#managedRoot)).skills[request.ref];
+    if (!current || current.contentHash !== request.contentHash) {
+      throw new StashError("classify-first", "Classify this skill's current SKILL.md before adding keywords.", 2);
+    }
+    const alreadyFindable = [];
+    for (const phrase of add) {
+      if (!remove.has(keywordIdentity(phrase)) && await this.#finds(catalog, phrase, request.ref)) alreadyFindable.push(phrase);
+    }
+    const plan = (keywords) => {
+      const next = keywords.filter((keyword) => !remove.has(keywordIdentity(keyword)));
+      for (const phrase of add) {
+        if (!alreadyFindable.includes(phrase) && !next.some((keyword) => keywordIdentity(keyword) === keywordIdentity(phrase))) next.push(phrase);
+      }
+      return next;
+    };
+    const result = (status, keywords) => ({
+      status,
+      ref: request.ref,
+      keywords,
+      ...alreadyFindable.length ? { alreadyFindable } : {}
+    });
+    if (isDeepStrictEqual(plan(current.keywords ?? []), current.keywords ?? [])) {
+      return result(alreadyFindable.length ? "already-findable" : "unchanged", current.keywords ?? []);
+    }
+    return this.#withLock(async () => {
+      const lockedCatalog = await createStashCatalog({ ...this.#options, managedRoot: this.#managedRoot });
+      const selected2 = await lockedCatalog.read({ ref: request.ref, expectedHash: request.contentHash });
+      if (selected2.status !== "ok") {
+        throw new StashError(selected2.status, "Keywords require the current, readable SKILL.md content hash.", 3);
+      }
+      const data = await readClassifications(this.#managedRoot);
+      const entry = data.skills[request.ref];
+      if (!entry || entry.contentHash !== request.contentHash) {
+        throw new StashError("classify-first", "Classify this skill's current SKILL.md before adding keywords.", 2);
+      }
+      const keywords = plan(entry.keywords ?? []);
+      if (keywords.length > MAX_KEYWORDS) {
+        throw new StashError("invalid-classification", `A skill keeps at most ${MAX_KEYWORDS} keywords; remove one first.`, 2);
+      }
+      if (isDeepStrictEqual(keywords, entry.keywords ?? [])) return result(alreadyFindable.length ? "already-findable" : "unchanged", keywords);
+      if (keywords.length) entry.keywords = keywords;
+      else delete entry.keywords;
+      validateClassification(entry);
+      await writeClassifications(this.#managedRoot, data);
+      return result("keywords-updated", keywords);
+    });
+  }
+  // Errors (a busy lock, a catalog changing mid-read) propagate: guessing
+  // "not findable" would store phrases that search already finds.
+  async #finds(catalog, text, ref) {
+    let cursor;
+    do {
+      const page = await catalog.resolve({ kind: "list", text, catalogIds: [ref.split(":")[0]], pageSize: 200, ...cursor ? { cursor } : {} });
+      if (page.matches.some((match) => match.ref === ref)) return true;
+      cursor = page.page.nextCursor;
+    } while (cursor);
+    return false;
   }
   async #readRecord(name) {
     if (!NAME_PATTERN2.test(name)) {
@@ -12212,25 +12363,24 @@ next_cursor: ${result.page.nextCursor}
 `);
   }
 }
+var OVERVIEW_VIEWS = /* @__PURE__ */ new Set(["summary", "sources"]);
 function listJson(result, view) {
   if (view === "full") return result;
+  const summary = result.summary;
   return {
     schemaVersion: result.schemaVersion,
     view,
     status: result.status,
     mode: result.mode,
     total: result.total,
-    ...view === "summary" ? { summary: result.summary } : {
+    ...view === "summary" ? { summary: summary && { catalogs: summary.catalogs, groups: summary.groups, sourceCount: summary.sources.length } } : view === "sources" ? { summary: summary && { sources: summary.sources } } : {
       page: result.page,
       matches: result.matches.map((match) => ({
         name: match.name,
         ref: match.ref,
         description: match.description,
         ...match.group ? { group: match.group } : {},
-        source: {
-          label: sourceDisplayName(match.source),
-          ...match.source?.url ? { url: match.source.url } : {}
-        }
+        source: { label: sourceDisplayName(match.source) }
       }))
     },
     diagnostics: result.diagnostics
@@ -12247,22 +12397,29 @@ function printList(result, view) {
     const summary = result.summary;
     process.stdout.write(`Catalogs: ${summary.catalogs.map((item) => `${item.name} ${item.count}`).join(" | ")}
 `);
-    process.stdout.write(`
+    if (view === "summary") {
+      process.stdout.write(`Source packages: ${summary.sources.length} (list them with --view sources)
+`);
+    } else {
+      process.stdout.write(`
 Source packages (${summary.sources.length})
 `);
-    for (const source of summary.sources) {
-      process.stdout.write(`- ${source.label} \u2014 ${source.count} [${source.catalogs.join(", ")}]
+      for (const source of summary.sources) {
+        process.stdout.write(`- ${source.label} \u2014 ${source.count} [${source.catalogs.join(", ")}]
 `);
-      if (source.url) process.stdout.write(`  ${source.url}
+        if (source.url) process.stdout.write(`  ${source.url}
 `);
+      }
     }
-    process.stdout.write(`
+    if (view !== "sources") {
+      process.stdout.write(`
 Categories (${summary.groups.length})
 `);
-    for (const group of summary.groups) process.stdout.write(`- ${group.name} \u2014 ${group.count}
+      for (const group of summary.groups) process.stdout.write(`- ${group.name} \u2014 ${group.count}
 `);
+    }
   }
-  if (view === "summary") return;
+  if (OVERVIEW_VIEWS.has(view)) return;
   process.stdout.write(`
 Skills on this page (${result.page.size}/${result.total})
 `);
@@ -12316,7 +12473,7 @@ function usage() {
   return `Stash \u2014 an on-demand skill shelf. The host agent judges relevance.
 
 Read:
-  stash list [--group <category>] [--source <id|owner/repo|url>] [--text <literal>] [--view compact|full|summary] [--page-size <n>] [--cursor <token>] [--json]
+  stash list [--group <category>] [--source <id|owner/repo|url>] [--text <terms>] [--view compact|full|summary|sources] [--page-size <n>] [--cursor <token>] [--json]
   stash exact <name|ref> [--catalog <id>] [--json]
   stash read <ref> [--resource <path>] [--expected-hash <sha256:...>] [--format content|path|json]
   stash refresh [--json]
@@ -12325,6 +12482,7 @@ Read:
 Manage:
   stash install <local-skill-dir> [--source-url <url>] [--revision <sha>] [--repository-path <path>] [--tracking-ref <ref>] [--json]
   stash classify <ref> --expected-hash <sha256:...> --group <category> --purpose <one-line purpose> [--json]
+  stash keyword <ref> --expected-hash <sha256:...> [--add <phrase>]... [--remove <phrase>]... [--json]
   stash update <local-skill-dir> --expected-tree-hash <sha256:...> [--expected-revision <sha>] [--source-url <url>] [--revision <sha>] [--repository-path <path>] [--tracking-ref <ref>] [--json]
   stash archive <standalone-skill-dir|name> --host <host> [--scope user] [--source-url <url>] [--revision <sha>] [--repository-path <path>] [--tracking-ref <ref>] [--json]
   stash activate <name> --host <host> [--scope user] [--json]
@@ -12338,8 +12496,9 @@ Options:
   Hosts: codex, claude-code, antigravity-ide, antigravity-cli; user scope only.
 
 List defaults to compact cards, 50 per page; pagination never caps the total.
---text is a case-insensitive literal substring, not semantic search.
-Summary gives complete category/source counts without loading skill instructions.
+--text keeps skills containing every term; "quoted phrase" keeps words adjacent. Not semantic search.
+Summary gives complete category counts and the source package count; sources lists the packages.
+Compact cards carry name, ref, purpose, category and source label; use exact for URLs and hashes.
 Refresh after editing registered folders outside Stash; lifecycle writes invalidate the cache.
 Classification changes only Stash metadata, never skill content or activation.
 No network, secondary LLM, relevance scoring or automatic activation.
@@ -12363,7 +12522,8 @@ async function main() {
     read: ["resource", "expected-hash", "format"],
     refresh: [],
     doctor: ["catalog"],
-    classify: ["expected-hash", "group", "purpose"]
+    classify: ["expected-hash", "group", "purpose"],
+    keyword: ["expected-hash", "add", "remove"]
   };
   if (readFlags[args.command]) rejectUnknownFlags(args, /* @__PURE__ */ new Set([...common, ...readFlags[args.command]]));
   if (["list", "refresh", "doctor"].includes(args.command) && args.positionals.length) {
@@ -12391,14 +12551,14 @@ async function main() {
     }
     case "list": {
       const view = flag(args, "view") ?? "compact";
-      if (view !== "full" && view !== "compact" && view !== "summary") {
-        throw new StashError("invalid-argument", "--view must be full, compact, or summary.", 2);
+      if (!["full", "compact", "summary", "sources"].includes(view)) {
+        throw new StashError("invalid-argument", "--view must be full, compact, summary, or sources.", 2);
       }
       const cursor = flag(args, "cursor");
-      if (view === "summary" && cursor) {
-        throw new StashError("invalid-argument", "--view summary does not accept --cursor.", 2);
+      if (OVERVIEW_VIEWS.has(view) && cursor) {
+        throw new StashError("invalid-argument", `--view ${view} does not accept --cursor.`, 2);
       }
-      const pageSize = view === "summary" ? 1 : numberFlag(args, "page-size") ?? void 0;
+      const pageSize = OVERVIEW_VIEWS.has(view) ? 1 : numberFlag(args, "page-size") ?? void 0;
       const result = await catalog.resolve({
         kind: "list",
         ...flag(args, "text") !== void 0 ? { text: flag(args, "text") } : {},
@@ -12504,6 +12664,27 @@ async function main() {
       const result = await lifecycle.classify({ ref, contentHash, group, purpose });
       json ? printJson(result) : process.stdout.write(`${ref}: classified
 `);
+      return;
+    }
+    case "keyword": {
+      const ref = args.positionals.join(" ").trim();
+      const add = flags(args, "add");
+      const remove = flags(args, "remove");
+      const lifecycle = await createStashLifecycle(createOptions(args));
+      const result = await lifecycle.keyword({
+        ref,
+        contentHash: flag(args, "expected-hash") ?? "",
+        ...add ? { add } : {},
+        ...remove ? { remove } : {}
+      });
+      if (json) {
+        printJson(result);
+      } else {
+        process.stdout.write(`${ref}: ${result.status}; keywords: ${result.keywords.join(", ") || "(none)"}
+`);
+        if (result.alreadyFindable) process.stdout.write(`already findable, not stored: ${result.alreadyFindable.join(", ")}
+`);
+      }
       return;
     }
     case "install": {

@@ -532,6 +532,54 @@ export async function scanCatalog(
   return buildIndex(catalog, await discoverCandidates(catalog), now);
 }
 
+/**
+ * Rebuilds the one record a ref names without walking the whole catalog.
+ * Returns undefined whenever it cannot prove that a full scan would produce
+ * the same record (ignored or hidden segment, depth, symlink, case mismatch,
+ * invalid skill); callers then fall back to scanCatalog.
+ */
+export async function scanSkill(
+  catalog: CatalogRegistration,
+  ref: string,
+): Promise<{ root: string; record: SkillRecord } | undefined> {
+  const prefix = `${catalog.id}:`;
+  if (!ref.startsWith(prefix)) return undefined;
+  const relativeDirectory = ref.slice(prefix.length);
+  const segments = relativeDirectory === "." ? [] : relativeDirectory.split("/");
+  if (segments.some((segment) => !segment || segment === "." || segment === "..")) return undefined;
+  let root: string;
+  try {
+    root = await realpath(path.resolve(catalog.root));
+  } catch {
+    return undefined;
+  }
+  const warnings: CatalogWarning[] = [];
+  const { maxDepth, ignore, effectiveCatalog } = await loadManifest(root, catalog, warnings);
+  if (segments.length > maxDepth) return undefined;
+  let directory = root;
+  for (const segment of segments) {
+    if (ignore.has(segment) || segment.startsWith(".")) return undefined;
+    // Same rule as the walk: descend only into real directories with this exact name.
+    const entry = (await readdir(directory, { withFileTypes: true })).find((item) => item.name === segment);
+    if (!entry?.isDirectory()) return undefined;
+    directory = path.join(directory, segment);
+  }
+  const entries = await readdir(directory, { withFileTypes: true });
+  if (!entries.some((entry) => entry.isFile() && entry.name === "SKILL.md")) return undefined;
+  const skillFile = path.join(directory, "SKILL.md");
+  const info = await stat(skillFile);
+  const sidecarPath = path.join(directory, "stash.meta.yaml");
+  let sidecar: { sidecarFile: string; sidecarModifiedMs: number; sidecarSize: number } | undefined;
+  try {
+    const sidecarInfo = await stat(sidecarPath);
+    if (sidecarInfo.isFile()) sidecar = { sidecarFile: sidecarPath, sidecarModifiedMs: sidecarInfo.mtimeMs, sidecarSize: sidecarInfo.size };
+  } catch {
+    sidecar = undefined;
+  }
+  const record = await buildRecord(root, { skillFile, ...sidecar, modifiedMs: info.mtimeMs, size: info.size }, effectiveCatalog, warnings);
+  return record?.ref === ref ? { root, record } : undefined;
+}
+
 async function buildIndex(
   catalog: CatalogRegistration,
   discovered: Awaited<ReturnType<typeof discoverCandidates>>,

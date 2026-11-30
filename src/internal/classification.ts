@@ -33,7 +33,20 @@ export function validateClassification(value: SkillClassification): void {
       }
     }
   }
+  if (value.keywords !== undefined) {
+    if (!Array.isArray(value.keywords) || value.keywords.length > MAX_KEYWORDS ||
+        value.keywords.some(keyword => typeof keyword !== "string" || normalizeKeyword(keyword) !== keyword || !keyword || keyword.length > MAX_KEYWORD_LENGTH) ||
+        new Set(value.keywords.map(keywordIdentity)).size !== value.keywords.length) {
+      throw new StashError("invalid-classification", `Keywords are up to ${MAX_KEYWORDS} distinct one-line phrases of 1–${MAX_KEYWORD_LENGTH} characters.`, 2);
+    }
+  }
 }
+
+/** Bounds keep user phrases from growing into a synonym list. */
+export const MAX_KEYWORDS = 8;
+export const MAX_KEYWORD_LENGTH = 40;
+export const normalizeKeyword = (value: string): string => value.normalize("NFKC").replace(/\s+/gu, " ").trim();
+export const keywordIdentity = (value: string): string => normalizeKeyword(value).toLocaleLowerCase("und");
 
 export async function readClassifications(root?: string): Promise<ClassificationFile> {
   if (!root) return { version: 1, skills: {} };
@@ -48,6 +61,11 @@ export async function readClassifications(root?: string): Promise<Classification
     if (data.version !== 1 || !data.skills || typeof data.skills !== "object" || Array.isArray(data.skills)) throw new Error("Invalid classification file.");
     for (const [ref, entry] of Object.entries(data.skills)) {
       if (!/^[a-z0-9][a-z0-9._-]*:.+$/u.test(ref)) throw new Error("Invalid classification ref.");
+      // Tolerate hand-edited spacing or casing duplicates instead of failing every read.
+      if (Array.isArray(entry.keywords) && entry.keywords.every(keyword => typeof keyword === "string")) {
+        const seen = new Set<string>();
+        entry.keywords = entry.keywords.map(normalizeKeyword).filter(keyword => keyword && !seen.has(keywordIdentity(keyword)) && seen.add(keywordIdentity(keyword)));
+      }
       validateClassification(entry);
     }
     return data;
@@ -73,14 +91,17 @@ export function classifyIndexes(indexes: CatalogIndex[], data: ClassificationFil
       const entry = data.skills[record.ref];
       if (!entry) return record;
       if (entry.contentHash !== record.contentHash) {
-        warnings.push({ code: "classification-stale", ref: record.ref, message: "SKILL.md changed; review its category and purpose with classify." });
-        return record;
+        // Keep the reviewed category so the skill stays browsable; the purpose
+        // may no longer be accurate, so fall back to the current description.
+        // User-confirmed phrases describe what the user looked for, so they stay too.
+        warnings.push({ code: "classification-stale", ref: record.ref, message: "SKILL.md changed; kept the category, review its category and purpose with classify." });
+        return { ...record, group: entry.group, ...(entry.keywords?.length ? { keywords: entry.keywords } : {}) };
       }
       // Provenance from the installed tree or lifecycle record always wins.
       if (entry.source && Object.entries(entry.source).some(([key, value]) => record.source[key as keyof typeof record.source] && record.source[key as keyof typeof record.source] !== value)) {
         warnings.push({ code: "classification-source-conflict", ref: record.ref, message: "Preserved recorded source over conflicting local attribution." });
       }
-      return { ...record, group: entry.group, purpose: entry.purpose, source: { ...entry.source, ...record.source } };
+      return { ...record, group: entry.group, purpose: entry.purpose, ...(entry.keywords?.length ? { keywords: entry.keywords } : {}), source: { ...entry.source, ...record.source } };
     }) })),
     warnings,
   };

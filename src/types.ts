@@ -1,5 +1,5 @@
 export const RESULT_SCHEMA_VERSION = 2 as const;
-export const INDEX_SCHEMA_VERSION = 4 as const;
+export const INDEX_SCHEMA_VERSION = 5 as const;
 
 export type Vendor = "codex" | "claude-code" | "antigravity";
 export type LifecycleHost =
@@ -49,6 +49,8 @@ export interface SkillRecord {
   name: string;
   description: string;
   purpose?: string;
+  /** User-confirmed search phrases from classification metadata. */
+  keywords?: string[];
   relativeSkillFile: string;
   compatibility: VendorCompatibility;
   trust: TrustState;
@@ -99,10 +101,27 @@ export interface SkillClassification {
   group: string;
   purpose: string;
   source?: Pick<CatalogSource, "id" | "displayName" | "url">;
+  /** Phrases a user confirmed for finding this skill; searched, never shown on cards. */
+  keywords?: string[];
 }
 
 export interface ClassifyRequest extends SkillClassification {
   ref: string;
+}
+
+export interface KeywordRequest {
+  ref: string;
+  contentHash: string;
+  add?: string[];
+  remove?: string[];
+}
+
+export interface KeywordResult {
+  status: "keywords-updated" | "already-findable" | "unchanged";
+  ref: string;
+  keywords: string[];
+  /** Phrases not stored because the current metadata already finds the skill. */
+  alreadyFindable?: string[];
 }
 
 export interface StashConfiguration {
@@ -147,6 +166,7 @@ export interface ResolvedSkill {
   group?: string;
   name: string;
   description: string;
+  keywords?: string[];
   compatibility: VendorCompatibility;
   trust: TrustState;
   source?: CatalogSource;
@@ -405,6 +425,7 @@ export interface LifecycleStatusResult {
 
 export interface StashLifecycle {
   classify(request: ClassifyRequest): Promise<{ status: "classified"; ref: string }>;
+  keyword(request: KeywordRequest): Promise<KeywordResult>;
   install(request: LifecycleInstallRequest): Promise<LifecycleMutationResult>;
   update(request: LifecycleUpdateRequest): Promise<LifecycleMutationResult>;
   archive(request: LifecycleArchiveRequest): Promise<LifecycleMutationResult>;

@@ -120,6 +120,10 @@ test("install creates a searchable inactive canonical copy without changing sour
   const resolved = await catalog.resolve({ kind: "exact", name: "rare-skill" });
   assert.equal(resolved.status, "ok");
   assert.equal(resolved.matches[0]?.catalogId, "managed");
+  // Storing a copy is not a compatibility test; nothing is claimed by default.
+  assert.deepEqual(resolved.matches[0]?.compatibility, { codex: "unknown", "claude-code": "unknown", antigravity: "unknown" });
+  // The managed registration owns these defaults; no manifest duplicates them.
+  await assert.rejects(access(path.join(fixture.managedRoot, "stash.catalog.yaml")), { code: "ENOENT" });
   const sourceScoped = await catalog.resolve({
     kind: "exact",
     name: "rare-skill",

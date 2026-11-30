@@ -16,6 +16,8 @@ import { isDeepStrictEqual } from "node:util";
 import { parse } from "yaml";
 import type {
   ClassifyRequest,
+  KeywordRequest,
+  KeywordResult,
   CreateStashLifecycleOptions,
   LifecycleActivateRequest,
   LifecycleArchiveRequest,
@@ -37,7 +39,7 @@ import type {
 import { StashError } from "./types.js";
 import { loadConfiguration } from "./internal/configuration.js";
 import { createStashCatalog } from "./stash-catalog.js";
-import { readClassifications, validateClassification, writeClassifications } from "./internal/classification.js";
+import { keywordIdentity, MAX_KEYWORD_LENGTH, MAX_KEYWORDS, normalizeKeyword, readClassifications, validateClassification, writeClassifications } from "./internal/classification.js";
 import { recyclePath } from "./internal/recycle-bin.js";
 import {
   lifecycleRefreshObservation,
@@ -491,23 +493,9 @@ class StashLifecycleImplementation implements StashLifecycle {
       path.join(this.#metadataRoot(), "journal"),
       "Managed journal root",
     );
+    // No stash.catalog.yaml is written: the managed registration fixes trust
+    // and compatibility, and discovery already skips the dot-named `.stash`.
     await this.#assertManagedLayout();
-    const manifestPath = path.join(this.#managedRoot, "stash.catalog.yaml");
-    try {
-      await writeFile(
-        manifestPath,
-        "schemaVersion: 1\nid: managed\ndefaults:\n  trust: unreviewed\n  compatibility:\n    - codex\n    - claude-code\n    - antigravity\nskillDiscovery:\n  ignore:\n    - .stash\n",
-        { encoding: "utf8", flag: "wx" },
-      );
-    } catch (error) {
-      const code =
-        error && typeof error === "object" && "code" in error
-          ? String(error.code)
-          : "";
-      if (code !== "EEXIST") {
-        throw error;
-      }
-    }
   }
 
   async #hasSafeRecordsRoot(): Promise<boolean> {
@@ -1676,10 +1664,94 @@ class StashLifecycleImplementation implements StashLifecycle {
       if (classification.source === undefined && previous?.contentHash === classification.contentHash && previous.source !== undefined) {
         classification.source = previous.source;
       }
+      // Phrases the user confirmed outlive a re-review of category and purpose.
+      if (classification.keywords === undefined && previous?.keywords?.length) {
+        classification.keywords = previous.keywords;
+      }
       data.skills[ref] = classification;
       await writeClassifications(this.#managedRoot, data);
       return { status: "classified", ref };
     });
+  }
+
+  /**
+   * Adds or removes user-confirmed search phrases on a classified skill.
+   * A phrase the current metadata already finds is reported, not stored.
+   */
+  async keyword(request: KeywordRequest): Promise<KeywordResult> {
+    const add = (request.add ?? []).map(normalizeKeyword);
+    const remove = new Set((request.remove ?? []).map(keywordIdentity));
+    if (!/^[a-z0-9][a-z0-9._-]*:.+$/u.test(request.ref) || !/^sha256:[a-f0-9]{64}$/u.test(request.contentHash) || (!add.length && !remove.size)) {
+      throw new StashError("invalid-argument", "keyword requires an exact catalog ref, --expected-hash, and --add or --remove.", 2);
+    }
+    if (add.some(phrase => !phrase || phrase.length > MAX_KEYWORD_LENGTH)) {
+      throw new StashError("invalid-classification", `A keyword is one line of 1–${MAX_KEYWORD_LENGTH} characters.`, 2);
+    }
+    // Validate before the lock, so a refused request never invalidates the
+    // list snapshot; the lock re-checks before writing.
+    const catalog = await createStashCatalog({ ...this.#options, managedRoot: this.#managedRoot });
+    const selected = await catalog.read({ ref: request.ref, expectedHash: request.contentHash });
+    if (selected.status !== "ok") {
+      throw new StashError(selected.status, "Keywords require the current, readable SKILL.md content hash.", 3);
+    }
+    const current = (await readClassifications(this.#managedRoot)).skills[request.ref];
+    if (!current || current.contentHash !== request.contentHash) {
+      throw new StashError("classify-first", "Classify this skill's current SKILL.md before adding keywords.", 2);
+    }
+    // Findability runs before the lock because list snapshots refuse a held
+    // lock. A phrase that is also being removed is not judged by itself.
+    const alreadyFindable: string[] = [];
+    for (const phrase of add) {
+      if (!remove.has(keywordIdentity(phrase)) && await this.#finds(catalog, phrase, request.ref)) alreadyFindable.push(phrase);
+    }
+    const plan = (keywords: string[]): string[] => {
+      const next = keywords.filter(keyword => !remove.has(keywordIdentity(keyword)));
+      for (const phrase of add) {
+        if (!alreadyFindable.includes(phrase) && !next.some(keyword => keywordIdentity(keyword) === keywordIdentity(phrase))) next.push(phrase);
+      }
+      return next;
+    };
+    const result = (status: KeywordResult["status"], keywords: string[]): KeywordResult => ({
+      status, ref: request.ref, keywords, ...(alreadyFindable.length ? { alreadyFindable } : {}),
+    });
+    // Nothing to write: skip the lock so the list snapshot is not invalidated.
+    if (isDeepStrictEqual(plan(current.keywords ?? []), current.keywords ?? [])) {
+      return result(alreadyFindable.length ? "already-findable" : "unchanged", current.keywords ?? []);
+    }
+    return this.#withLock(async () => {
+      const lockedCatalog = await createStashCatalog({ ...this.#options, managedRoot: this.#managedRoot });
+      const selected = await lockedCatalog.read({ ref: request.ref, expectedHash: request.contentHash });
+      if (selected.status !== "ok") {
+        throw new StashError(selected.status, "Keywords require the current, readable SKILL.md content hash.", 3);
+      }
+      const data = await readClassifications(this.#managedRoot);
+      const entry = data.skills[request.ref];
+      if (!entry || entry.contentHash !== request.contentHash) {
+        throw new StashError("classify-first", "Classify this skill's current SKILL.md before adding keywords.", 2);
+      }
+      const keywords = plan(entry.keywords ?? []);
+      if (keywords.length > MAX_KEYWORDS) {
+        throw new StashError("invalid-classification", `A skill keeps at most ${MAX_KEYWORDS} keywords; remove one first.`, 2);
+      }
+      if (isDeepStrictEqual(keywords, entry.keywords ?? [])) return result(alreadyFindable.length ? "already-findable" : "unchanged", keywords);
+      if (keywords.length) entry.keywords = keywords;
+      else delete entry.keywords;
+      validateClassification(entry);
+      await writeClassifications(this.#managedRoot, data);
+      return result("keywords-updated", keywords);
+    });
+  }
+
+  // Errors (a busy lock, a catalog changing mid-read) propagate: guessing
+  // "not findable" would store phrases that search already finds.
+  async #finds(catalog: Awaited<ReturnType<typeof createStashCatalog>>, text: string, ref: string): Promise<boolean> {
+    let cursor: string | undefined;
+    do {
+      const page = await catalog.resolve({ kind: "list", text, catalogIds: [ref.split(":")[0]!], pageSize: 200, ...(cursor ? { cursor } : {}) });
+      if (page.matches.some(match => match.ref === ref)) return true;
+      cursor = page.page.nextCursor;
+    } while (cursor);
+    return false;
   }
 
   async #readRecord(name: string): Promise<ManagedSkillRecord | undefined> {

@@ -57,15 +57,19 @@ test("list views preserve complete inventory and scope without detailed payloads
   const overview = await run("--view", "summary");
   assert.equal(overview.view, "summary");
   assert.equal(overview.total, 3);
-  assert.deepEqual(overview.summary, full.summary);
+  // The overview keeps every category count but not the package list.
+  assert.deepEqual(overview.summary, { catalogs: full.summary.catalogs, groups: full.summary.groups, sourceCount: full.summary.sources.length });
   assert.equal(overview.matches, undefined);
   assert.equal(overview.page, undefined);
+  const packages = await run("--view", "sources");
+  assert.deepEqual(packages.summary, { sources: full.summary.sources });
+  assert.equal(packages.matches, undefined);
 
   const first = await run("--view", "compact", "--page-size", "1");
   assert.equal(first.summary, undefined);
   assert.equal(first.matches[0].description, full.matches[0].description);
   assert.equal(first.matches[0].contentHash, undefined);
-  assert.ok(first.matches[0].source.url);
+  assert.deepEqual(Object.keys(first.matches[0].source), ["label"]);
   assert.equal(first.total, 3);
   const members = [...first.matches];
   let cursor = first.page.nextCursor;
@@ -99,7 +103,7 @@ test("list views preserve complete inventory and scope without detailed payloads
   const scoped = await run("--view", "compact", "--source", "first/skills", "--group", "engineering");
   assert.equal(scoped.total, 2);
   assert.equal(scoped.page.size, 2);
-  assert.ok(scoped.matches.every((item) => item.source.url === "https://github.com/first/skills"));
+  assert.ok(scoped.matches.every((item) => item.source.label === "first/skills"));
   const missing = await run("--view", "compact", "--source", "missing/skills");
   assert.equal(missing.status, "no-match");
   assert.deepEqual(missing.matches, []);
@@ -113,9 +117,13 @@ test("list views preserve complete inventory and scope without detailed payloads
   assert.doesNotMatch(human, /PRIVATE-BODY/u);
   assert.doesNotMatch(human, /Source packages|Categories \(/u);
   const humanSummary = (await execFileAsync(process.execPath, [...args, "--view", "summary"])).stdout;
-  assert.match(humanSummary, /Source packages/u);
-  assert.doesNotMatch(humanSummary, /Skills on this page|next_cursor/u);
-  for (const invalid of [["--view", "unknown"], ["--view", "summary", "--cursor", first.page.nextCursor], ["--page-size", "0"], ["--page-size", "1.5"], ["ignored-query"], ["--include-possible"]]) {
+  assert.match(humanSummary, /Source packages: 2 \(list them with --view sources\)/u);
+  assert.match(humanSummary, /Categories \(2\)/u);
+  assert.doesNotMatch(humanSummary, /first\/skills|Skills on this page|next_cursor/u);
+  const humanSources = (await execFileAsync(process.execPath, [...args, "--view", "sources"])).stdout;
+  assert.match(humanSources, /first\/skills/u);
+  assert.doesNotMatch(humanSources, /Categories \(|Skills on this page/u);
+  for (const invalid of [["--view", "unknown"], ["--view", "summary", "--cursor", first.page.nextCursor], ["--view", "sources", "--cursor", first.page.nextCursor], ["--page-size", "0"], ["--page-size", "1.5"], ["ignored-query"], ["--include-possible"]]) {
     await assert.rejects(execFileAsync(process.execPath, [...args, ...invalid]), (error) => error.code === 2);
   }
 });
@@ -600,4 +608,26 @@ test("vendor adapters contain only their documented invocation policy", async ()
     manifest.$schema,
     "https://antigravity.google/schemas/v1/plugin.json",
   );
+});
+
+test("keyword stores a confirmed phrase that compact cards never carry", async (t) => {
+  const temp = await mkdtemp(path.join(tmpdir(), "stash-keyword-test-"));
+  t.after(() => recyclePath(temp));
+  const skill = path.join(temp, "catalog", "design", "brand-board");
+  await mkdir(skill, { recursive: true });
+  await writeFile(path.join(skill, "SKILL.md"), "---\nname: brand-board\ndescription: Build brand guide boards.\n---\n\nBody\n");
+  const common = ["--root", path.join(temp, "catalog"), "--cache-dir", path.join(temp, "cache"), "--managed-root", path.join(temp, "managed"), "--json"];
+  const cli = async (...args) => JSON.parse((await execFileAsync(process.execPath, [bundledCli, ...args, ...common])).stdout);
+  const exact = (await cli("exact", "brand-board")).matches[0];
+  await cli("classify", exact.ref, "--expected-hash", exact.contentHash, "--group", "design", "--purpose", "브랜드 가이드 보드를 만든다.");
+  assert.equal((await cli("list", "--text", "로고 시스템")).status, "no-match");
+  const stored = await cli("keyword", exact.ref, "--expected-hash", exact.contentHash, "--add", "로고 시스템", "--add", "brand");
+  assert.equal(stored.status, "keywords-updated");
+  assert.deepEqual(stored.keywords, ["로고 시스템"]);
+  assert.deepEqual(stored.alreadyFindable, ["brand"]);
+  const listed = await cli("list", "--text", "로고 시스템");
+  assert.deepEqual(listed.matches.map((match) => match.ref), [exact.ref]);
+  assert.equal(listed.matches[0].keywords, undefined);
+  assert.deepEqual((await cli("exact", exact.ref)).matches[0].keywords, ["로고 시스템"]);
+  await assert.rejects(execFileAsync(process.execPath, [bundledCli, "keyword", exact.ref, "--expected-hash", exact.contentHash, "--group", "x", ...common]), (error) => error.code === 2);
 });

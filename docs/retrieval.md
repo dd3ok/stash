@@ -22,8 +22,9 @@ when the original description uses different wording.
 
 At installation/update time, the current agent writes one category and a short
 purpose with `classify`. Reuse suitable categories; add one only when needed.
-Description changes invalidate hash-bound classification. Source attribution,
-trust and ownership are not LLM guesses.
+Description changes make hash-bound classification stale: the category stays,
+the purpose falls back to the description, and `classification-stale` is
+reported. Source attribution, trust and ownership are not LLM guesses.
 
 The deterministic test suite verifies retrieval and file safety, not model
 judgment. Human acceptance checks should cover multilingual requests, ambiguous

@@ -299,7 +299,7 @@ async function includeManagedCatalog(
       enabled: true,
       trust: "unreviewed",
       followSymlinks: false,
-      compatibility: ["codex", "claude-code", "antigravity"],
+      compatibility: [],
     },
   ];
 }

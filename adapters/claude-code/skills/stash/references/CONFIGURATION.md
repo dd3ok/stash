@@ -31,7 +31,8 @@ Overrides: `--config` / `STASH_CONFIG`, `--managed-root` /
 `STASH_HOME` supplies one external catalog when no config exists.
 
 Classification lives only in `<managedRoot>/.stash/catalog.json`, keyed by
-exact ref and inspected SKILL.md hash. Use `classify` to change category/purpose;
+exact ref and inspected SKILL.md hash, with optional user-confirmed `keywords`.
+Use `classify` to change category/purpose and `keyword` for search phrases;
 it works for external refs without modifying those libraries. Source attribution
 is separate from update provenance; only verified attribution may be recorded.
 

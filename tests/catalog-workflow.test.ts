@@ -24,12 +24,49 @@ test("literal retrieval makes no semantic ranking, synonym or typo claims", asyn
   assert.deepEqual(broad.matches.map(x => x.name), ["adapt", "game-test"]);
   assert.equal(broad.total, 2);
   assert.ok(broad.matches.every(x => !("relevance" in x)));
-  for (const text of ["반응형 웹", "responisve", "responsive web games", "*"]) {
+  for (const text of ["반응형 웹", "responisve", "responsive mobile", "*"]) {
     assert.equal((await catalog.resolve({ kind: "list", text })).status, "no-match");
   }
   const scoped = await catalog.resolve({ kind: "list", groups: ["frontend"], text: "RESPONSIVE" });
   assert.deepEqual(scoped.matches.map(x => x.name), ["adapt"]);
   assert.equal((await catalog.resolve({ kind: "list", text: "  " })).status, "invalid-request");
+});
+
+test("text terms must all appear literally, in any order; quotes keep a phrase together", async () => {
+  const { catalog } = await fixture();
+  const names = async (text: string) => (await catalog.resolve({ kind: "list", text })).matches.map(x => x.name);
+  assert.deepEqual(await names("responsive web games"), ["game-test"]);
+  assert.deepEqual(await names("web responsive"), ["adapt", "game-test"]);
+  assert.deepEqual(await names("  RESPONSIVE   layouts  "), ["adapt", "game-test"]);
+  assert.deepEqual(await names('"responsive web"'), ["adapt"]);
+  assert.deepEqual(await names('"web   games" responsive'), ["game-test"]);
+  // ASCII terms match where a word starts, never mid-word or across spaces.
+  assert.deepEqual(await names("lay"), ["adapt", "game-test"]);
+  assert.deepEqual(await names("game-t"), ["game-test"]);
+  // Joiners are optional: "gametest" finds "game-test", "game_test" finds it too.
+  assert.deepEqual(await names("gametest"), ["game-test"]);
+  assert.deepEqual(await names("game_test"), ["game-test"]);
+  // A leading or trailing joiner is not optional, so it never widens a term.
+  assert.equal((await catalog.resolve({ kind: "list", text: "a-" })).status, "no-match");
+  for (const text of ["ponsive", "view", "responsiveweb"]) {
+    assert.equal((await catalog.resolve({ kind: "list", text })).status, "no-match", text);
+  }
+  assert.equal((await catalog.resolve({ kind: "list", text: "responsive nothing-here" })).status, "no-match");
+  assert.equal((await catalog.resolve({ kind: "list", text: '""' })).status, "invalid-request");
+});
+
+test("non-ASCII terms ignore spacing differences in metadata", async () => {
+  const data = await createCatalogFixture([
+    { group: "game-development", name: "game-assets", description: "웹 게임 에셋 파이프라인을 설계한다." },
+    { group: "media", name: "captions", description: "영상 자막을 디자인한다." },
+  ]);
+  const catalog = await createStashCatalog({ cacheDir: data.cacheDir, catalogs: [{ id: "ko", root: data.root }] });
+  const names = async (text: string) => (await catalog.resolve({ kind: "list", text })).matches.map(x => x.name);
+  assert.deepEqual(await names("게임에셋"), ["game-assets"]);
+  assert.deepEqual(await names("게임 에셋"), ["game-assets"]);
+  assert.deepEqual(await names('"영상자막"'), ["captions"]);
+  assert.deepEqual(await names("자막 디자인"), ["captions"]);
+  assert.equal((await catalog.resolve({ kind: "list", text: "에셋자막" })).status, "no-match");
 });
 
 test("exact refs disambiguate names without compacting punctuation or aliases", async () => {
@@ -120,7 +157,75 @@ test("classify binds a compact purpose to current content without editing or act
   await reopened.refresh();
   const changed = await reopened.resolve({ kind: "list", text: "adapt" });
   assert.notEqual(changed.matches[0]?.description, "반응형 웹 화면 조정");
+  assert.equal(changed.matches[0]?.group, "web-design");
   assert.ok(changed.diagnostics.warnings?.some(w => w.code === "classification-stale"));
+});
+
+test("keywords store only user phrases that search would miss, and survive review", async () => {
+  const { root, options, catalog } = await fixture();
+  const adapt = (await catalog.resolve({ kind: "exact", name: "adapt" })).matches[0]!;
+  const review = (await catalog.resolve({ kind: "exact", name: "test:engineering/review" })).matches[0]!;
+  const lifecycle = await createStashLifecycle(options);
+  const refs = async (text: string) => (await (await createStashCatalog(options)).resolve({ kind: "list", text })).matches.map(x => x.ref);
+
+  // Unclassified skills get a category and purpose first.
+  await assert.rejects(lifecycle.keyword({ ref: adapt.ref, contentHash: adapt.contentHash, add: ["화면 맞춤"] }), { code: "classify-first" });
+  await lifecycle.classify({ ref: adapt.ref, contentHash: adapt.contentHash, group: "web-design", purpose: "반응형 웹 화면 조정" });
+  assert.deepEqual(await refs("화면 맞춤"), []);
+
+  const added = await lifecycle.keyword({ ref: adapt.ref, contentHash: adapt.contentHash, add: ["  화면   맞춤 ", "반응형"] });
+  assert.equal(added.status, "keywords-updated");
+  assert.deepEqual(added.keywords, ["화면 맞춤"]);
+  assert.deepEqual(added.alreadyFindable, ["반응형"]);
+  assert.deepEqual(await refs("화면 맞춤"), [adapt.ref]);
+  // Exact shows keywords; compact cards (CLI) do not carry them.
+  assert.deepEqual((await (await createStashCatalog(options)).resolve({ kind: "exact", name: adapt.ref })).matches[0]?.keywords, ["화면 맞춤"]);
+
+  const again = await lifecycle.keyword({ ref: adapt.ref, contentHash: adapt.contentHash, add: ["화면 맞춤", "adapt"] });
+  assert.equal(again.status, "already-findable");
+  assert.deepEqual(again.keywords, ["화면 맞춤"]);
+  // Removing and re-adding the same phrase keeps it.
+  const readded = await lifecycle.keyword({ ref: adapt.ref, contentHash: adapt.contentHash, add: ["화면 맞춤"], remove: ["화면 맞춤"] });
+  assert.deepEqual(readded.keywords, ["화면 맞춤"]);
+  assert.equal(readded.alreadyFindable, undefined);
+  // A hand-edited entry with stray spacing or case duplicates still loads.
+  const metadata = path.join(options.managedRoot, ".stash", "catalog.json");
+  const stored = JSON.parse(await readFile(metadata, "utf8"));
+  stored.skills[adapt.ref].keywords = ["  화면   맞춤 ", "화면 맞춤"];
+  await writeFile(metadata, JSON.stringify(stored));
+  assert.deepEqual(await refs("화면 맞춤"), [adapt.ref]);
+  // Refused requests do not take the lock, so the list snapshot survives.
+  const revision = path.join(options.managedRoot, ".stash", "revision");
+  const before = await readFile(revision, "utf8");
+  await assert.rejects(lifecycle.keyword({ ref: review.ref, contentHash: review.contentHash, add: ["리뷰"] }), { code: "classify-first" });
+  assert.equal(await readFile(revision, "utf8"), before);
+
+  await assert.rejects(lifecycle.keyword({ ref: adapt.ref, contentHash: adapt.contentHash, add: ["x".repeat(41)] }), { code: "invalid-classification" });
+  await assert.rejects(lifecycle.keyword({ ref: adapt.ref, contentHash: "sha256:" + "0".repeat(64), add: ["다른 표현"] }), { code: "hash-mismatch" });
+  await assert.rejects(lifecycle.keyword({ ref: adapt.ref, contentHash: adapt.contentHash }), { code: "invalid-argument" });
+  await assert.rejects(
+    lifecycle.keyword({ ref: adapt.ref, contentHash: adapt.contentHash, add: ["가1", "가2", "가3", "가4", "가5", "가6", "가7", "가8"] }),
+    { code: "invalid-classification" },
+  );
+
+  // Re-review keeps phrases; a changed SKILL.md keeps them with the category.
+  await lifecycle.classify({ ref: adapt.ref, contentHash: adapt.contentHash, group: "frontend", purpose: "반응형 레이아웃 조정" });
+  assert.deepEqual(await refs("화면 맞춤"), [adapt.ref]);
+  const source = path.join(root, "frontend", "adapt", "SKILL.md");
+  await writeFile(source, `${await readFile(source, "utf8")}Changed.\n`);
+  const reopened = await createStashCatalog(options);
+  await reopened.refresh();
+  assert.deepEqual((await reopened.resolve({ kind: "list", text: "화면 맞춤" })).matches.map(x => x.ref), [adapt.ref]);
+
+  const changed = (await reopened.resolve({ kind: "exact", name: adapt.ref })).matches[0]!;
+  await assert.rejects(lifecycle.keyword({ ref: adapt.ref, contentHash: changed.contentHash, add: ["새 표현"] }), { code: "classify-first" });
+  await lifecycle.classify({ ref: adapt.ref, contentHash: changed.contentHash, group: "frontend", purpose: "반응형 레이아웃 조정" });
+  const removed = await lifecycle.keyword({ ref: adapt.ref, contentHash: changed.contentHash, remove: ["화면 맞춤"] });
+  assert.equal(removed.status, "keywords-updated");
+  assert.deepEqual(removed.keywords, []);
+  assert.deepEqual(await refs("화면 맞춤"), []);
+  // Other skills are untouched.
+  assert.equal((await (await createStashCatalog(options)).resolve({ kind: "exact", name: review.ref })).matches[0]?.keywords, undefined);
 });
 
 test("classification refuses unsafe input and preserves recorded provenance", async () => {
