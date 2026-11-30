@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import fs from "node:fs";
+import { mkdir, readFile, symlink, writeFile } from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import path from "node:path";
 import test from "node:test";
 import { decodeCursor, encodeCursor } from "../src/internal/util.js";
@@ -110,6 +112,64 @@ test("read rejects traversal and stale hashes", async () => {
     expectedHash: "sha256:not-the-selected-content",
   });
   assert.equal(mismatch.status, "hash-mismatch");
+});
+
+test("read rebuilds only the named skill and refuses refs a full scan would not produce", async () => {
+  const { catalog, root } = await fixtureCatalog();
+  const exact = await catalog.resolve({ kind: "exact", name: "visual-identity" });
+  const read = await catalog.read({ ref: "fixture:web-design/visual-identity", expectedHash: exact.matches[0]!.contentHash });
+  assert.equal(read.status, "ok");
+  assert.equal(read.contentHash, exact.matches[0]!.contentHash);
+
+  for (const hidden of [".hidden", "node_modules"]) {
+    const directory = path.join(root, hidden, "secret-skill");
+    await mkdir(directory, { recursive: true });
+    await writeFile(path.join(directory, "SKILL.md"), "---\nname: secret-skill\ndescription: Not indexed.\n---\n", "utf8");
+    assert.equal((await catalog.read({ ref: `fixture:${hidden}/secret-skill` })).status, "not-found");
+  }
+  for (const ref of ["fixture:WEB-DESIGN/visual-identity", "fixture:web-design/../web-design/visual-identity", "fixture:web-design//visual-identity", "fixture:web-design"]) {
+    assert.equal((await catalog.read({ ref })).status, "not-found", ref);
+  }
+  // Content changed after indexing: the read still reflects the current file.
+  const skillFile = path.join(root, "web-design", "visual-identity", "SKILL.md");
+  await writeFile(skillFile, `${await readFile(skillFile, "utf8")}\nChanged.\n`, "utf8");
+  const stale = await catalog.read({ ref: "fixture:web-design/visual-identity", expectedHash: exact.matches[0]!.contentHash });
+  assert.equal(stale.status, "hash-mismatch");
+});
+
+test("read lists only the directories on the ref's own path", async t => {
+  const { catalog } = await fixtureCatalog();
+  const originalReaddir = fs.promises.readdir;
+  const visited: string[] = [];
+  const mocked = t.mock.method(fs.promises, "readdir", async (target: fs.PathLike, ...rest: unknown[]) => {
+    visited.push(path.basename(String(target)));
+    return (originalReaddir as (...args: unknown[]) => Promise<unknown>)(target, ...rest);
+  });
+  syncBuiltinESMExports();
+  try {
+    assert.equal((await catalog.read({ ref: "fixture:web-design/visual-identity" })).status, "ok");
+  } finally {
+    mocked.mock.restore();
+    syncBuiltinESMExports();
+  }
+  // Catalog root, the group folder and the skill folder; never sibling skills.
+  assert.equal(visited.length, 3, visited.join(", "));
+  assert.deepEqual(visited.slice(1), ["web-design", "visual-identity"]);
+});
+
+test("read resolves only real paths when catalogs follow symlinks", async () => {
+  const fixture = await createCatalogFixture(fixtureSkills);
+  await symlink(path.join(fixture.root, "web-design"), path.join(fixture.root, "alias"), process.platform === "win32" ? "junction" : "dir");
+  for (const followSymlinks of [true, false]) {
+    const catalog = await createStashCatalog({
+      cacheDir: path.join(fixture.cacheDir, String(followSymlinks)),
+      catalogs: [{ id: "fixture", root: fixture.root, followSymlinks }],
+    });
+    assert.equal((await catalog.read({ ref: "fixture:web-design/visual-identity" })).status, "ok");
+    assert.equal((await catalog.read({ ref: "fixture:alias/visual-identity" })).status, "not-found");
+    const listed = await catalog.resolve({ kind: "list", text: "visual-identity" });
+    assert.deepEqual(listed.matches.map(match => match.ref), ["fixture:web-design/visual-identity"]);
+  }
 });
 
 test("content reads reject oversized and binary resources", async () => {

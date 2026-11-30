@@ -3,19 +3,59 @@ import path from "node:path";
 import type { CatalogIndex, CatalogRegistration, CreateStashCatalogOptions, DoctorRequest, DoctorResult, ReadRequest, ReadResult, RefreshRequest, RefreshResult, ResolveRequest, ResolveResult, ResolvedSkill, SkillRecord, StashCatalog } from "./types.js";
 import { INDEX_SCHEMA_VERSION, RESULT_SCHEMA_VERSION, StashError } from "./types.js";
 import { loadConfiguration } from "./internal/configuration.js";
-import { scanCatalog } from "./internal/catalog-index.js";
+import { scanCatalog, scanSkill } from "./internal/catalog-index.js";
 import { loadSnapshot } from "./internal/catalog-snapshot.js";
 import { projectManagedCopies } from "./internal/managed-projection.js";
 import { classifyIndexes, readClassifications } from "./internal/classification.js";
 import { clampPageSize, compactDescription, decodeCursor, encodeCursor, isPathInside, mediaTypeFor, normalizeRelativePath, normalizeSourceIdentity, normalizeSourceUrl, sha256, sha256File, sourceDisplayName } from "./internal/util.js";
 
 const literal = (value: string): string => value.normalize("NFKC").toLocaleLowerCase("und").trim();
+const collapse = (value: string): string => value.replace(/\s+/gu, " ");
+
+/**
+ * Splits normalized --text into literal terms. A double-quoted span is one
+ * phrase term whose words must stay adjacent; anything else splits on spaces.
+ */
+function parseTerms(text: string): string[] {
+  return [...text.matchAll(/"([^"]*)"|(\S+)/gu)]
+    .map(match => collapse((match[1] ?? match[2] ?? "").trim()))
+    .filter(Boolean);
+}
+
+const WORD_CHARACTER = /[a-z0-9]/u;
+const JOINERS = /[-_/.]/gu;
+
+function startsWord(field: string, term: string): boolean {
+  for (let index = field.indexOf(term); index >= 0; index = field.indexOf(term, index + 1)) {
+    if (index === 0 || !WORD_CHARACTER.test(field[index - 1]!)) return true;
+  }
+  return false;
+}
+
+/**
+ * Every term must appear literally in some field.
+ * - ASCII terms match only where a word starts, so "ui" finds "UI" or
+ *   "ui-kit" but not "build", and "art" finds "artwork" but not "chart".
+ *   Hyphens, underscores, slashes and dots are optional on both sides, so
+ *   "uiux" finds "ui-ux" and "front-end" finds "frontend".
+ * - Terms with non-ASCII characters match anywhere and also across spacing
+ *   differences ("게임에셋" finds "게임 에셋"), because Korean spacing varies
+ *   and Korean words take attached particles.
+ */
+function matchesTerm(field: string, term: string): boolean {
+  if (/[^\x00-\x7f]/u.test(term)) {
+    return field.includes(term) || field.replace(/ /gu, "").includes(term.replace(/ /gu, ""));
+  }
+  if (!WORD_CHARACTER.test(term[0] ?? "")) return field.includes(term);
+  return startsWord(field, term) || startsWord(field.replace(JOINERS, ""), term.replace(JOINERS, ""));
+}
 
 function toListedSkill(record: SkillRecord): ResolvedSkill {
   return {
     ref: record.ref, catalogId: record.catalogId, name: record.name,
     description: record.purpose ?? compactDescription(record.description),
     ...(record.group ? { group: record.group } : {}),
+    ...(record.keywords?.length ? { keywords: record.keywords } : {}),
     compatibility: record.compatibility, trust: record.trust,
     source: record.source, contentHash: record.contentHash,
     ...(record.managedSkillId ? { managedSkillId: record.managedSkillId } : {}),
@@ -227,10 +267,14 @@ class StashCatalogImplementation implements StashCatalog {
       return finish(result.total > 1 ? "ambiguous-exact" : result.total ? "ok" : "no-match");
     }
     const text = literal(request.text ?? "");
-    if (request.text !== undefined && !text) return finish("invalid-request");
-    records = records.filter(record => !text ||
-      [record.name, record.description, record.purpose ?? "", record.source.id ?? "", record.source.displayName ?? "", record.source.url ?? ""]
-        .some(field => literal(field).includes(text)));
+    const terms = parseTerms(text);
+    if (request.text !== undefined && !terms.length) return finish("invalid-request");
+    records = records.filter(record => {
+      if (!terms.length) return true;
+      const fields = [record.name, record.description, record.purpose ?? "", ...(record.keywords ?? []), record.source.id ?? "", record.source.displayName ?? "", record.source.url ?? ""]
+        .map(field => collapse(literal(field)));
+      return terms.every(term => fields.some(field => matchesTerm(field, term)));
+    });
     records.sort((a, b) => (a.group ?? "").localeCompare(b.group ?? "", "en") ||
       sourceSortKey(a).localeCompare(sourceSortKey(b), "en") || a.name.localeCompare(b.name, "en") || a.ref.localeCompare(b.ref, "en"));
     result.total = records.length;
@@ -264,21 +308,33 @@ class StashCatalogImplementation implements StashCatalog {
       };
     }
     const registrations = this.#configuration.catalogs.filter(c => c.enabled !== false && c.id === request.ref.split(":")[0]);
-    const indexes: CatalogIndex[] = [];
-    for (const catalog of registrations) indexes.push((await scanCatalog(catalog, this.#now)).index);
     let record: SkillRecord | undefined;
-    let index: CatalogIndex | undefined;
-    for (const candidateIndex of indexes) {
-      const candidate = candidateIndex.records.find(
-        (item) => item.ref === request.ref,
-      );
-      if (candidate) {
-        record = candidate;
-        index = candidateIndex;
+    let catalogRoot: string | undefined;
+    // Fast path: rebuild only the skill the ref names. Fall back to a full scan
+    // whenever the fast path cannot vouch for the same result.
+    for (const catalog of registrations) {
+      const found = await scanSkill(catalog, request.ref).catch(() => undefined);
+      if (found) {
+        record = found.record;
+        catalogRoot = found.root;
         break;
       }
     }
-    if (!record || !index) {
+    if (!record) {
+      const indexes: CatalogIndex[] = [];
+      for (const catalog of registrations) indexes.push((await scanCatalog(catalog, this.#now)).index);
+      for (const candidateIndex of indexes) {
+        const candidate = candidateIndex.records.find(
+          (item) => item.ref === request.ref,
+        );
+        if (candidate) {
+          record = candidate;
+          catalogRoot = candidateIndex.root;
+          break;
+        }
+      }
+    }
+    if (!record || !catalogRoot) {
       return {
         schemaVersion: RESULT_SCHEMA_VERSION,
         status: "not-found",
@@ -296,12 +352,12 @@ class StashCatalogImplementation implements StashCatalog {
     }
 
     const skillRoot = path.dirname(
-      path.resolve(index.root, record.relativeSkillFile),
+      path.resolve(catalogRoot, record.relativeSkillFile),
     );
     const candidatePath = path.resolve(skillRoot, normalizedResource);
     if (
       !isPathInside(skillRoot, candidatePath) ||
-      !isPathInside(index.root, candidatePath)
+      !isPathInside(catalogRoot, candidatePath)
     ) {
       return {
         schemaVersion: RESULT_SCHEMA_VERSION,
@@ -317,7 +373,7 @@ class StashCatalogImplementation implements StashCatalog {
       resolvedPath = await realpath(candidatePath);
       if (
         !isPathInside(skillRoot, resolvedPath) ||
-        !isPathInside(index.root, resolvedPath)
+        !isPathInside(catalogRoot, resolvedPath)
       ) {
         return {
           schemaVersion: RESULT_SCHEMA_VERSION,

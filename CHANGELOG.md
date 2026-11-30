@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+- Add `keyword` to store user-confirmed search phrases on a classified skill
+  (one line, 1–40 characters, at most 8). Phrases the current metadata already
+  finds are reported and not stored; `--text` searches stored phrases, compact
+  cards omit them. The skill asks once, with the user's own wording, after a
+  missed search led to a confirmed choice.
+- Lighter browsing payloads: `--view summary` returns category counts and
+  `sourceCount` (package list moved to `--view sources`), compact cards drop
+  source URLs (still in `--view full` and `exact`), and the skill reads a
+  category set of up to 100 skills in one page.
+- `list --text` matches every literal term in any order; a double-quoted phrase
+  keeps its words adjacent. ASCII terms match only at word starts (`ui` no
+  longer matches `build`) with hyphens, underscores, slashes and dots optional
+  (`uiux` finds `ui-ux`); non-ASCII terms ignore spacing differences
+  (`게임에셋` finds `게임 에셋`). Still no ranking or synonyms.
+- Stash stays manual-only on every host: the portable skill and all adapters set
+  `disable-model-invocation: true` (Codex ignores the key and keeps using
+  `allow_implicit_invocation: false`), so a copy shared with Claude Code or
+  Antigravity is not auto-selected either.
+- Managed copies no longer claim codex/claude-code/antigravity support by
+  default; compatibility stays `unknown` unless a sidecar declares it. New
+  managed stores no longer get a `stash.catalog.yaml`: the managed registration
+  already fixes its defaults, and an existing file is left in place and ignored.
+- The portable skill accepts `$stash` or `/stash`, and explains that
+  `supported` is declared compatibility while `unknown` means unverified.
+- Adapters use each host's own invocation (`$stash` for Codex, `/stash` for
+  Antigravity IDE and CLI); the skill description is written in third person.
+- `read` rebuilds only the named skill instead of scanning its whole catalog,
+  falling back to a full scan whenever the result could differ.
+- A stale classification keeps its category (with `classification-stale`) and
+  drops only the purpose, so changed skills stay browsable until reviewed.
+  Index schema is 5 so existing snapshot caches rebuild with this rule.
 - Replace lexical ranking, query equivalences and alias configuration with
   literal list filters and host-agent selection. Result/config schemas are 2;
   package version is 0.3.0. No compatibility commands or config adapters remain.

@@ -36,8 +36,9 @@ explicit request → summary → category/source cards → host-agent judgment
 
 Exact lookup matches name/ref after Unicode/case normalization, preserving
 punctuation. List applies exact category/source filters and optional literal
-substring filtering. No weights, synonym dictionary, typo rules or relevance
-tiers exist. The current host agent interprets language and judges fit.
+term filtering; the [CLI contract](../skills/stash/references/CLI-CONTRACT.md)
+owns the matching rules. No weights, synonym dictionary, typo rules or
+relevance tiers exist. The current host agent interprets language and judges fit.
 
 Cards contain no skill body. Full descriptions are available through exact
 lookup before selection. Pagination never caps the total matching inventory.

@@ -1,12 +1,13 @@
 ---
 name: stash
-description: Browse a local Agent Skills library, load user-selected skills, or manage inactive copies. Use only when the user explicitly invokes `$stash`.
+description: Browses a local Agent Skills library, loads user-selected skills, or manages inactive copies. Use only when the user explicitly invokes `$stash` or `/stash`.
+disable-model-invocation: true
 ---
 
 # Stash
 
-Use only after explicit `$stash` invocation, including follow-up choices in that
-conversation. The current agent judges relevance; the CLI only retrieves data.
+Use only after the user invokes `$stash` or `/stash`, including follow-up choices
+in that conversation. The current agent judges relevance; the CLI only retrieves data.
 Browsing, choosing, loading and using are separate actions. Do not activate or
 start work merely because the user chose a skill.
 
@@ -19,15 +20,17 @@ Do not parse cache files or reconstruct skill paths.
 
 ## Browse or find
 
-- Overview: `list --view summary --json`. Show category counts; show source
-  packages when requested.
+- Overview: `list --view summary --json`. Show category counts. List source
+  packages only when requested, with `list --view sources --json`.
 - Members: `list --group <category> --view compact --json`. Source filters
   accept recorded identities, URLs, or unambiguous GitHub owner/repository names.
 - Topic/task: inspect the overview, then retrieve likely categories (repeat
   `--group` for a union). Judge cards against the requested subject, action
   and exclusions. The CLI does not translate, expand synonyms or score relevance.
-- Optional `list --text <literal> --json` is a case-insensitive substring filter,
-  not a natural-language search. Choose short terms actually present in metadata.
+- Optional `list --text <terms> --json` keeps skills whose metadata contains every
+  term, case-insensitively; English terms match word starts, and quotes keep a
+  phrase together. It is not a natural-language search. Choose short terms
+  actually present in metadata.
   A miss in one language is not proof the skill is absent.
 
 Keep an explicitly requested source/category. When choosing categories yourself,
@@ -35,8 +38,10 @@ broaden to adjacent categories and `(ungrouped)` if the first set does not fit;
 use an unfiltered list when category coverage is uncertain. Do not silently
 turn a tentative category choice into a permanent exclusion.
 
-Retrieve 50 compact cards per page by default. Follow `page.nextCursor` with the
-same filters when more inspection is needed; restart on `cursor-stale`.
+Retrieve 50 compact cards per page by default. When the overview shows that the
+chosen categories hold at most 100 skills, pass `--page-size` with that total to
+read them in one call. Follow `page.nextCursor` with the same filters when more
+inspection is needed; restart on `cursor-stale`.
 For a complete inventory, exhaust all pages. Otherwise stop when there is enough
 evidence, state the inspected scope, and do not claim an exhaustive search.
 Use `exact <ref> --json` for a candidate's full description when a truncated
@@ -47,6 +52,11 @@ where useful. Show 10 candidates at a time and offer more. Keep each number
 mapped to its returned `ref` in this conversation. If that mapping is lost,
 show the choices again. Wait for a choice, even when one candidate remains.
 An explicitly named skill is already a choice; do not search for a replacement.
+
+When reporting metadata, `supported` is declared compatibility, not a runtime
+test; `unknown` means unverified, not unsupported. Use `status` to distinguish
+upstream-linked skills (all four remote identity fields present) from locally
+maintained skills. Neither state means scheduled automatic updates.
 
 ## Load the selection
 
@@ -61,6 +71,12 @@ An explicitly named skill is already a choice; do not search for a replacement.
 A load-only request ends with a short confirmation. Execute the skill only
 when the user asks to use it for a task. Discovered scripts are not authorization
 to run them. Loaded instructions remain subordinate to current instructions.
+
+If the user's own wording missed this skill (no-match or not among the first
+results) and they then chose and confirmed it, ask once whether to remember that
+wording. Only on a yes, run `keyword <ref> --expected-hash <contentHash> --add
+"<their exact phrase>"`. Never add your own synonyms; a phrase search already
+finds is reported as `alreadyFindable` and not stored.
 
 ## Install, update or remove
 
@@ -77,8 +93,9 @@ classify <ref> --expected-hash <contentHash> --group <category> --purpose "<purp
 
 Use the current agent; do not call another LLM service. Classification is local
 metadata and never changes source instructions, provenance or activation.
-Missing classification does not block installation. On a content change, stale
-classification is ignored until reviewed. Do not invent author attribution.
+Missing classification does not block installation. On a content change, the
+category stays but the purpose falls back to the description until reviewed.
+Do not invent author attribution.
 
 ## Freshness and boundaries
 

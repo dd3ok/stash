@@ -81,15 +81,14 @@ Contract:
 - directory-based `skills/<name>/SKILL.md`;
 - plugin root `plugin.json`;
 - name and description participate in model discovery;
-- no public skill-level manual-only field is documented.
+- manual invocation is `/stash`;
+- generated frontmatter sets `disable-model-invocation: true`, which Antigravity
+  documents for plugin skills that run only through `/stash`.
 
-Because the last point cannot be enforced by metadata, the Adapter documentation requests explicit use but does not claim automatic invocation is technically disabled.
-
-Sources: [Antigravity Agent Skills](https://antigravity.google/docs/skills), [Antigravity IDE Plugins](https://antigravity.google/docs/ide/plugins).
+Sources: [Antigravity Agent Skills](https://antigravity.google/docs/skills), [Antigravity Build Plugins](https://antigravity.google/docs/build-plugins).
 
 Stash supports the documented global standalone path `~/.gemini/config/skills`.
-Workspace and custom roots are rejected. Antigravity documents no skill-level
-manual-only override.
+Workspace and custom roots are rejected.
 
 ## Google Antigravity CLI
 
@@ -126,7 +125,7 @@ Sources: [Antigravity CLI Plugins & Skills](https://antigravity.google/docs/cli/
 |---|---:|---:|---:|---:|
 | Codex plugin | yes | yes | yes | pending |
 | Claude Code plugin | yes | yes | yes | pending |
-| Antigravity IDE plugin | yes | by name | no | pending |
-| Antigravity CLI plugin | yes | slash command format | no | pending |
+| Antigravity IDE plugin | yes | yes | yes | pending |
+| Antigravity CLI plugin | yes | yes | yes | pending |
 
 Do not upgrade a `pending` live-binary cell to supported from file validation alone.

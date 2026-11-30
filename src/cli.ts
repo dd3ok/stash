@@ -199,11 +199,15 @@ function printResolve(result: ResolveResult): void {
   }
 }
 
-type ListView = "full" | "compact" | "summary";
+type ListView = "full" | "compact" | "summary" | "sources";
+const OVERVIEW_VIEWS = new Set<ListView>(["summary", "sources"]);
 
 // Presentation only: all lookup, filtering and pagination stays in StashCatalog.
+// Overviews and compact cards carry only what browsing needs; source URLs and
+// package lists stay behind `--view sources`, `--view full` and `exact`.
 function listJson(result: ResolveResult, view: ListView): unknown {
   if (view === "full") return result;
+  const summary = result.summary;
   return {
     schemaVersion: result.schemaVersion,
     view,
@@ -211,20 +215,19 @@ function listJson(result: ResolveResult, view: ListView): unknown {
     mode: result.mode,
     total: result.total,
     ...(view === "summary"
-      ? { summary: result.summary }
-      : {
-          page: result.page,
-          matches: result.matches.map((match) => ({
-            name: match.name,
-            ref: match.ref,
-            description: match.description,
-            ...(match.group ? { group: match.group } : {}),
-            source: {
-              label: sourceDisplayName(match.source),
-              ...(match.source?.url ? { url: match.source.url } : {}),
-            },
-          })),
-        }),
+      ? { summary: summary && { catalogs: summary.catalogs, groups: summary.groups, sourceCount: summary.sources.length } }
+      : view === "sources"
+        ? { summary: summary && { sources: summary.sources } }
+        : {
+            page: result.page,
+            matches: result.matches.map((match) => ({
+              name: match.name,
+              ref: match.ref,
+              description: match.description,
+              ...(match.group ? { group: match.group } : {}),
+              source: { label: sourceDisplayName(match.source) },
+            })),
+          }),
     diagnostics: result.diagnostics,
   };
 }
@@ -238,15 +241,21 @@ function printList(result: ResolveResult, view: ListView): void {
   if (view !== "compact") {
     const summary = result.summary!;
     process.stdout.write(`Catalogs: ${summary.catalogs.map((item) => `${item.name} ${item.count}`).join(" | ")}\n`);
-    process.stdout.write(`\nSource packages (${summary.sources.length})\n`);
-    for (const source of summary.sources) {
-      process.stdout.write(`- ${source.label} — ${source.count} [${source.catalogs.join(", ")}]\n`);
-      if (source.url) process.stdout.write(`  ${source.url}\n`);
+    if (view === "summary") {
+      process.stdout.write(`Source packages: ${summary.sources.length} (list them with --view sources)\n`);
+    } else {
+      process.stdout.write(`\nSource packages (${summary.sources.length})\n`);
+      for (const source of summary.sources) {
+        process.stdout.write(`- ${source.label} — ${source.count} [${source.catalogs.join(", ")}]\n`);
+        if (source.url) process.stdout.write(`  ${source.url}\n`);
+      }
     }
-    process.stdout.write(`\nCategories (${summary.groups.length})\n`);
-    for (const group of summary.groups) process.stdout.write(`- ${group.name} — ${group.count}\n`);
+    if (view !== "sources") {
+      process.stdout.write(`\nCategories (${summary.groups.length})\n`);
+      for (const group of summary.groups) process.stdout.write(`- ${group.name} — ${group.count}\n`);
+    }
   }
-  if (view === "summary") return;
+  if (OVERVIEW_VIEWS.has(view)) return;
   process.stdout.write(`\nSkills on this page (${result.page.size}/${result.total})\n`);
   let currentScope = "";
   for (const match of result.matches) {
@@ -294,7 +303,7 @@ function usage(): string {
   return `Stash — an on-demand skill shelf. The host agent judges relevance.
 
 Read:
-  stash list [--group <category>] [--source <id|owner/repo|url>] [--text <literal>] [--view compact|full|summary] [--page-size <n>] [--cursor <token>] [--json]
+  stash list [--group <category>] [--source <id|owner/repo|url>] [--text <terms>] [--view compact|full|summary|sources] [--page-size <n>] [--cursor <token>] [--json]
   stash exact <name|ref> [--catalog <id>] [--json]
   stash read <ref> [--resource <path>] [--expected-hash <sha256:...>] [--format content|path|json]
   stash refresh [--json]
@@ -303,6 +312,7 @@ Read:
 Manage:
   stash install <local-skill-dir> [--source-url <url>] [--revision <sha>] [--repository-path <path>] [--tracking-ref <ref>] [--json]
   stash classify <ref> --expected-hash <sha256:...> --group <category> --purpose <one-line purpose> [--json]
+  stash keyword <ref> --expected-hash <sha256:...> [--add <phrase>]... [--remove <phrase>]... [--json]
   stash update <local-skill-dir> --expected-tree-hash <sha256:...> [--expected-revision <sha>] [--source-url <url>] [--revision <sha>] [--repository-path <path>] [--tracking-ref <ref>] [--json]
   stash archive <standalone-skill-dir|name> --host <host> [--scope user] [--source-url <url>] [--revision <sha>] [--repository-path <path>] [--tracking-ref <ref>] [--json]
   stash activate <name> --host <host> [--scope user] [--json]
@@ -316,8 +326,9 @@ Options:
   Hosts: codex, claude-code, antigravity-ide, antigravity-cli; user scope only.
 
 List defaults to compact cards, 50 per page; pagination never caps the total.
---text is a case-insensitive literal substring, not semantic search.
-Summary gives complete category/source counts without loading skill instructions.
+--text keeps skills containing every term; "quoted phrase" keeps words adjacent. Not semantic search.
+Summary gives complete category counts and the source package count; sources lists the packages.
+Compact cards carry name, ref, purpose, category and source label; use exact for URLs and hashes.
 Refresh after editing registered folders outside Stash; lifecycle writes invalidate the cache.
 Classification changes only Stash metadata, never skill content or activation.
 No network, secondary LLM, relevance scoring or automatic activation.
@@ -350,6 +361,7 @@ async function main(): Promise<void> {
     read: ["resource", "expected-hash", "format"],
     refresh: [], doctor: ["catalog"],
     classify: ["expected-hash", "group", "purpose"],
+    keyword: ["expected-hash", "add", "remove"],
   };
   if (readFlags[args.command]) rejectUnknownFlags(args, new Set([...common, ...readFlags[args.command]!]));
   if (["list", "refresh", "doctor"].includes(args.command) && args.positionals.length) {
@@ -377,15 +389,15 @@ async function main(): Promise<void> {
       return;
     }
     case "list": {
-      const view = flag(args, "view") ?? "compact";
-      if (view !== "full" && view !== "compact" && view !== "summary") {
-        throw new StashError("invalid-argument", "--view must be full, compact, or summary.", 2);
+      const view = (flag(args, "view") ?? "compact") as ListView;
+      if (!["full", "compact", "summary", "sources"].includes(view)) {
+        throw new StashError("invalid-argument", "--view must be full, compact, summary, or sources.", 2);
       }
       const cursor = flag(args, "cursor");
-      if (view === "summary" && cursor) {
-        throw new StashError("invalid-argument", "--view summary does not accept --cursor.", 2);
+      if (OVERVIEW_VIEWS.has(view) && cursor) {
+        throw new StashError("invalid-argument", `--view ${view} does not accept --cursor.`, 2);
       }
-      const pageSize = view === "summary" ? 1
+      const pageSize = OVERVIEW_VIEWS.has(view) ? 1
         : numberFlag(args, "page-size") ?? undefined;
       const result = await catalog.resolve({
         kind: "list",
@@ -485,6 +497,25 @@ async function main(): Promise<void> {
       const lifecycle = await createStashLifecycle(createOptions(args));
       const result = await lifecycle.classify({ ref, contentHash, group, purpose });
       json ? printJson(result) : process.stdout.write(`${ref}: classified\n`);
+      return;
+    }
+    case "keyword": {
+      const ref = args.positionals.join(" ").trim();
+      const add = flags(args, "add");
+      const remove = flags(args, "remove");
+      const lifecycle = await createStashLifecycle(createOptions(args));
+      const result = await lifecycle.keyword({
+        ref,
+        contentHash: flag(args, "expected-hash") ?? "",
+        ...(add ? { add } : {}),
+        ...(remove ? { remove } : {}),
+      });
+      if (json) {
+        printJson(result);
+      } else {
+        process.stdout.write(`${ref}: ${result.status}; keywords: ${result.keywords.join(", ") || "(none)"}\n`);
+        if (result.alreadyFindable) process.stdout.write(`already findable, not stored: ${result.alreadyFindable.join(", ")}\n`);
+      }
       return;
     }
     case "install": {

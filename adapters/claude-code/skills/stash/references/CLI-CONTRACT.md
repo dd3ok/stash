@@ -1,12 +1,24 @@
 # CLI contract
 
+Contents: [Retrieval](#retrieval) · [Read and freshness](#read-and-freshness) ·
+[Classify and keywords](#classify) · [Lifecycle contract](#lifecycle-contract)
+([preconditions](#common-preconditions), [install](#install), [update](#update),
+[archive/activate/deactivate](#archive-activate-and-deactivate),
+[uninstall](#uninstall), [status](#status)) · [Exit codes](#exit-codes)
+
 ## Retrieval
 
 `exact` resolves an actual name or catalog ref. Name collisions are
 `ambiguous-exact`; never choose the first automatically.
 `list` returns deterministic cards, not ranked recommendations.
-`--text` is a literal substring; category filters are exact, case-insensitive
-IDs. Multiple categories or sources are OR filters; different dimensions are AND.
+`--text` is a set of literal terms, case-insensitive; every term must appear in
+some searchable field. Terms split on spaces; a double-quoted span is one
+phrase whose words stay adjacent. An ASCII term matches only where a word
+starts (`ui` finds `UI` and `ui-kit`, not `build`); hyphens, underscores,
+slashes and dots are optional (`uiux` finds `ui-ux`). A term containing non-ASCII
+characters matches anywhere, also across spacing differences (`게임에셋`
+matches `게임 에셋`). Category filters are exact, case-insensitive IDs. Multiple
+categories or sources are OR filters; different dimensions are AND.
 
 `--source` matches an ID, display name or URL; a unique GitHub repository or
 owner/repository shortcut is also accepted. Ambiguous shortcuts do not broaden
@@ -15,9 +27,11 @@ explicit URLs preserve exact provenance matching.
 
 Result schema 2: `total` is the complete filtered count; `matches` holds this
 page, `page.nextCursor` continues it. Pagination is not a total-result limit.
-List defaults to compact cards (50/page, descriptions up to 240 characters).
-`--view full` includes hashes, compatibility and complete category/source counts.
-`--view summary` omits members/cursor. `exact` includes the full description.
+List defaults to compact cards (50/page, descriptions up to 240 characters):
+name, ref, purpose, category and source label. `--view summary` returns catalog
+and category counts plus `sourceCount`; `--view sources` lists source packages.
+Neither accepts a cursor. `--view full` includes source URLs, hashes,
+compatibility and complete counts. `exact` includes the full description.
 No relevance tiers, score thresholds or query expansion exist.
 
 Statuses: `ok`, `no-match`, `ambiguous-exact`, `catalog-unavailable`,
@@ -44,8 +58,20 @@ records local metadata through StashLifecycle. Purpose is 1–240 characters.
 Category uses lowercase words separated by hyphens or slashes.
 The ref must exist and the current file hash must match. Classification never
 changes skill files, trust, source revisions, ownership or activation.
-A changed SKILL.md invalidates its classification until reviewed.
+A changed SKILL.md makes its classification stale until reviewed: the category
+stays visible with a `classification-stale` warning, and the purpose falls back
+to the current description.
 Attribution cannot overwrite provenance already recorded in the source.
+
+`keyword <ref> --expected-hash <hash> [--add "<phrase>"]... [--remove "<phrase>"]...`
+stores user-confirmed search phrases on a skill whose current SKILL.md is
+classified (otherwise `classify-first`). Phrases are one line, 1–40 characters,
+at most 8 per skill, compared case-insensitively. `--text` searches them with
+the same rules as other fields; compact cards do not show them, `exact` and
+`--view full` do. A phrase the current metadata already finds is returned in
+`alreadyFindable` and not stored. Statuses: `keywords-updated`,
+`already-findable`, `unchanged`; a no-op does not invalidate the snapshot.
+Re-classifying and stale classifications keep keywords.
 
 ## Lifecycle contract
 

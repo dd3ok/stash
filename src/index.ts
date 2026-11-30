@@ -16,6 +16,8 @@ export type {
   DoctorResult,
   SkillClassification,
   ClassifyRequest,
+  KeywordRequest,
+  KeywordResult,
   LifecycleActivateRequest,
   LifecycleArchiveRequest,
   LifecycleDeactivateRequest,

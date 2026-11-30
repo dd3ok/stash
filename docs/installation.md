@@ -84,8 +84,8 @@ The repository also provides a local Claude marketplace:
 ## Google Antigravity IDE
 
 Place `adapters/antigravity/ide` in the custom plugin location documented for
-the target version, start a fresh session, and mention `stash` by name. The
-current public format has no skill-level manual-only field.
+the target version, start a fresh session, and invoke `/stash`. Generated
+frontmatter sets `disable-model-invocation: true`.
 
 ## Google Antigravity CLI
 

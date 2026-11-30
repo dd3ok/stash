@@ -43,15 +43,28 @@ async function copySkill(target) {
   await cp(sourceSkill, target, { recursive: true });
 }
 
+// Host adapters have one invocation; collapse the portable dual form first.
 function withInvocation(value, invocation) {
-  return value.replaceAll("$stash", invocation);
+  return value
+    .replaceAll("`$stash` or `/stash`", "`" + invocation + "`")
+    .replaceAll("$stash", invocation);
 }
 
 await recyclePath(adapters);
 await mkdir(adapters, { recursive: true });
 
 const codexRoot = path.join(adapters, "codex");
-await copySkill(path.join(codexRoot, "skills", "stash"));
+const codexSkill = path.join(codexRoot, "skills", "stash");
+await copySkill(codexSkill);
+// Codex invokes skills with `$name`; `/stash` only applies to a shared standalone copy.
+// Every adapter is manual-only. Codex enforces it with agents/openai.yaml and
+// ignores `disable-model-invocation`, which keeps a copy shared with Claude Code
+// or Antigravity manual-only there too.
+await writeFile(
+  path.join(codexSkill, "SKILL.md"),
+  `---\nname: stash\ndescription: ${withInvocation(description, "$stash")}\ndisable-model-invocation: true\n---\n${withInvocation(body, "$stash")}`,
+  "utf8",
+);
 await cp(
   path.join(root, ".codex-plugin"),
   path.join(codexRoot, ".codex-plugin"),
@@ -82,7 +95,7 @@ await copySkill(antigravityIdeSkill);
 await recyclePath(path.join(antigravityIdeSkill, "agents"));
 await writeFile(
   path.join(antigravityIdeSkill, "SKILL.md"),
-  `---\nname: stash\ndescription: ${withInvocation(description, "stash")}\n---\n${withInvocation(body, "stash")}`,
+  `---\nname: stash\ndescription: ${withInvocation(description, "/stash")}\ndisable-model-invocation: true\n---\n${withInvocation(body, "/stash")}`,
   "utf8",
 );
 await writeJson(path.join(ideRoot, "plugin.json"), {
@@ -100,7 +113,7 @@ const cliBody = withInvocation(body, "/stash").replace(
 );
 await writeFile(
   path.join(cliRoot, "skills", "stash.md"),
-  `---\nname: stash\ndescription: ${withInvocation(description, "/stash")}\n---\n${cliBody}`,
+  `---\nname: stash\ndescription: ${withInvocation(description, "/stash")}\ndisable-model-invocation: true\n---\n${cliBody}`,
   "utf8",
 );
 await cp(

@@ -43,6 +43,11 @@ Test literal filters, exact refs, cross-category coverage, complete pagination,
 cache invalidation and selected reads through the public interfaces.
 Do not turn a model selection error into a new keyword exception.
 
+The snapshot cache is reused while catalog registrations and the managed
+revision are unchanged. When a change alters what the snapshot stores (for
+example how classification is applied), bump `INDEX_SCHEMA_VERSION` so existing
+caches rebuild instead of serving the old interpretation.
+
 Classification is stored in `managed/.stash/catalog.json`, not config or skill
 trees. Use `classify` with a current content hash. Unknown source attribution
 must remain unknown. Author identity never authorizes remote replacement.
