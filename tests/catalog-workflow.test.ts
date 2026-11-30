@@ -46,6 +46,8 @@ test("text terms must all appear literally, in any order; quotes keep a phrase t
   // Joiners are optional: "gametest" finds "game-test", "game_test" finds it too.
   assert.deepEqual(await names("gametest"), ["game-test"]);
   assert.deepEqual(await names("game_test"), ["game-test"]);
+  // A leading or trailing joiner is not optional, so it never widens a term.
+  assert.equal((await catalog.resolve({ kind: "list", text: "a-" })).status, "no-match");
   for (const text of ["ponsive", "view", "responsiveweb"]) {
     assert.equal((await catalog.resolve({ kind: "list", text })).status, "no-match", text);
   }
@@ -182,6 +184,21 @@ test("keywords store only user phrases that search would miss, and survive revie
   const again = await lifecycle.keyword({ ref: adapt.ref, contentHash: adapt.contentHash, add: ["화면 맞춤", "adapt"] });
   assert.equal(again.status, "already-findable");
   assert.deepEqual(again.keywords, ["화면 맞춤"]);
+  // Removing and re-adding the same phrase keeps it.
+  const readded = await lifecycle.keyword({ ref: adapt.ref, contentHash: adapt.contentHash, add: ["화면 맞춤"], remove: ["화면 맞춤"] });
+  assert.deepEqual(readded.keywords, ["화면 맞춤"]);
+  assert.equal(readded.alreadyFindable, undefined);
+  // A hand-edited entry with stray spacing or case duplicates still loads.
+  const metadata = path.join(options.managedRoot, ".stash", "catalog.json");
+  const stored = JSON.parse(await readFile(metadata, "utf8"));
+  stored.skills[adapt.ref].keywords = ["  화면   맞춤 ", "화면 맞춤"];
+  await writeFile(metadata, JSON.stringify(stored));
+  assert.deepEqual(await refs("화면 맞춤"), [adapt.ref]);
+  // Refused requests do not take the lock, so the list snapshot survives.
+  const revision = path.join(options.managedRoot, ".stash", "revision");
+  const before = await readFile(revision, "utf8");
+  await assert.rejects(lifecycle.keyword({ ref: review.ref, contentHash: review.contentHash, add: ["리뷰"] }), { code: "classify-first" });
+  assert.equal(await readFile(revision, "utf8"), before);
 
   await assert.rejects(lifecycle.keyword({ ref: adapt.ref, contentHash: adapt.contentHash, add: ["x".repeat(41)] }), { code: "invalid-classification" });
   await assert.rejects(lifecycle.keyword({ ref: adapt.ref, contentHash: "sha256:" + "0".repeat(64), add: ["다른 표현"] }), { code: "hash-mismatch" });

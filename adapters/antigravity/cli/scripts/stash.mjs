@@ -8525,6 +8525,10 @@ async function readClassifications(root) {
     if (data.version !== 1 || !data.skills || typeof data.skills !== "object" || Array.isArray(data.skills)) throw new Error("Invalid classification file.");
     for (const [ref, entry] of Object.entries(data.skills)) {
       if (!/^[a-z0-9][a-z0-9._-]*:.+$/u.test(ref)) throw new Error("Invalid classification ref.");
+      if (Array.isArray(entry.keywords) && entry.keywords.every((keyword) => typeof keyword === "string")) {
+        const seen = /* @__PURE__ */ new Set();
+        entry.keywords = entry.keywords.map(normalizeKeyword).filter((keyword) => keyword && !seen.has(keywordIdentity(keyword)) && seen.add(keywordIdentity(keyword)));
+      }
       validateClassification(entry);
     }
     return data;
@@ -9119,7 +9123,7 @@ function parseTerms(text) {
   return [...text.matchAll(/"([^"]*)"|(\S+)/gu)].map((match) => collapse((match[1] ?? match[2] ?? "").trim())).filter(Boolean);
 }
 var WORD_CHARACTER = /[a-z0-9]/u;
-var JOINERS = /[-_/.]/gu;
+var JOINERS = /(?<=[a-z0-9])[-_/.](?=[a-z0-9])/gu;
 function startsWord(field, term) {
   for (let index = field.indexOf(term); index >= 0; index = field.indexOf(term, index + 1)) {
     if (index === 0 || !WORD_CHARACTER.test(field[index - 1])) return true;
@@ -10865,9 +10869,17 @@ var StashLifecycleImplementation = class {
       throw new StashError("invalid-classification", `A keyword is one line of 1\u2013${MAX_KEYWORD_LENGTH} characters.`, 2);
     }
     const catalog = await createStashCatalog({ ...this.#options, managedRoot: this.#managedRoot });
+    const selected = await catalog.read({ ref: request.ref, expectedHash: request.contentHash });
+    if (selected.status !== "ok") {
+      throw new StashError(selected.status, "Keywords require the current, readable SKILL.md content hash.", 3);
+    }
+    const current = (await readClassifications(this.#managedRoot)).skills[request.ref];
+    if (!current || current.contentHash !== request.contentHash) {
+      throw new StashError("classify-first", "Classify this skill's current SKILL.md before adding keywords.", 2);
+    }
     const alreadyFindable = [];
     for (const phrase of add) {
-      if (await this.#finds(catalog, phrase, request.ref)) alreadyFindable.push(phrase);
+      if (!remove.has(keywordIdentity(phrase)) && await this.#finds(catalog, phrase, request.ref)) alreadyFindable.push(phrase);
     }
     const plan = (keywords) => {
       const next = keywords.filter((keyword) => !remove.has(keywordIdentity(keyword)));
@@ -10882,15 +10894,14 @@ var StashLifecycleImplementation = class {
       keywords,
       ...alreadyFindable.length ? { alreadyFindable } : {}
     });
-    const current = (await readClassifications(this.#managedRoot)).skills[request.ref];
-    if (current && current.contentHash === request.contentHash && isDeepStrictEqual(plan(current.keywords ?? []), current.keywords ?? [])) {
+    if (isDeepStrictEqual(plan(current.keywords ?? []), current.keywords ?? [])) {
       return result(alreadyFindable.length ? "already-findable" : "unchanged", current.keywords ?? []);
     }
     return this.#withLock(async () => {
       const lockedCatalog = await createStashCatalog({ ...this.#options, managedRoot: this.#managedRoot });
-      const selected = await lockedCatalog.read({ ref: request.ref, expectedHash: request.contentHash });
-      if (selected.status !== "ok") {
-        throw new StashError(selected.status, "Keywords require the current, readable SKILL.md content hash.", 3);
+      const selected2 = await lockedCatalog.read({ ref: request.ref, expectedHash: request.contentHash });
+      if (selected2.status !== "ok") {
+        throw new StashError(selected2.status, "Keywords require the current, readable SKILL.md content hash.", 3);
       }
       const data = await readClassifications(this.#managedRoot);
       const entry = data.skills[request.ref];
@@ -10909,17 +10920,15 @@ var StashLifecycleImplementation = class {
       return result("keywords-updated", keywords);
     });
   }
+  // Errors (a busy lock, a catalog changing mid-read) propagate: guessing
+  // "not findable" would store phrases that search already finds.
   async #finds(catalog, text, ref) {
-    try {
-      let cursor;
-      do {
-        const page = await catalog.resolve({ kind: "list", text, catalogIds: [ref.split(":")[0]], pageSize: 200, ...cursor ? { cursor } : {} });
-        if (page.matches.some((match) => match.ref === ref)) return true;
-        cursor = page.page.nextCursor;
-      } while (cursor);
-    } catch {
-      return false;
-    }
+    let cursor;
+    do {
+      const page = await catalog.resolve({ kind: "list", text, catalogIds: [ref.split(":")[0]], pageSize: 200, ...cursor ? { cursor } : {} });
+      if (page.matches.some((match) => match.ref === ref)) return true;
+      cursor = page.page.nextCursor;
+    } while (cursor);
     return false;
   }
   async #readRecord(name) {

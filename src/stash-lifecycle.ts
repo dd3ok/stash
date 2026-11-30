@@ -1687,12 +1687,22 @@ class StashLifecycleImplementation implements StashLifecycle {
     if (add.some(phrase => !phrase || phrase.length > MAX_KEYWORD_LENGTH)) {
       throw new StashError("invalid-classification", `A keyword is one line of 1–${MAX_KEYWORD_LENGTH} characters.`, 2);
     }
-    // Checked before the lock, because list snapshots refuse a held lock. The
-    // check is advisory: it only decides whether a phrase is worth storing.
+    // Validate before the lock, so a refused request never invalidates the
+    // list snapshot; the lock re-checks before writing.
     const catalog = await createStashCatalog({ ...this.#options, managedRoot: this.#managedRoot });
+    const selected = await catalog.read({ ref: request.ref, expectedHash: request.contentHash });
+    if (selected.status !== "ok") {
+      throw new StashError(selected.status, "Keywords require the current, readable SKILL.md content hash.", 3);
+    }
+    const current = (await readClassifications(this.#managedRoot)).skills[request.ref];
+    if (!current || current.contentHash !== request.contentHash) {
+      throw new StashError("classify-first", "Classify this skill's current SKILL.md before adding keywords.", 2);
+    }
+    // Findability runs before the lock because list snapshots refuse a held
+    // lock. A phrase that is also being removed is not judged by itself.
     const alreadyFindable: string[] = [];
     for (const phrase of add) {
-      if (await this.#finds(catalog, phrase, request.ref)) alreadyFindable.push(phrase);
+      if (!remove.has(keywordIdentity(phrase)) && await this.#finds(catalog, phrase, request.ref)) alreadyFindable.push(phrase);
     }
     const plan = (keywords: string[]): string[] => {
       const next = keywords.filter(keyword => !remove.has(keywordIdentity(keyword)));
@@ -1704,9 +1714,8 @@ class StashLifecycleImplementation implements StashLifecycle {
     const result = (status: KeywordResult["status"], keywords: string[]): KeywordResult => ({
       status, ref: request.ref, keywords, ...(alreadyFindable.length ? { alreadyFindable } : {}),
     });
-    const current = (await readClassifications(this.#managedRoot)).skills[request.ref];
     // Nothing to write: skip the lock so the list snapshot is not invalidated.
-    if (current && current.contentHash === request.contentHash && isDeepStrictEqual(plan(current.keywords ?? []), current.keywords ?? [])) {
+    if (isDeepStrictEqual(plan(current.keywords ?? []), current.keywords ?? [])) {
       return result(alreadyFindable.length ? "already-findable" : "unchanged", current.keywords ?? []);
     }
     return this.#withLock(async () => {
@@ -1733,17 +1742,15 @@ class StashLifecycleImplementation implements StashLifecycle {
     });
   }
 
+  // Errors (a busy lock, a catalog changing mid-read) propagate: guessing
+  // "not findable" would store phrases that search already finds.
   async #finds(catalog: Awaited<ReturnType<typeof createStashCatalog>>, text: string, ref: string): Promise<boolean> {
-    try {
-      let cursor: string | undefined;
-      do {
-        const page = await catalog.resolve({ kind: "list", text, catalogIds: [ref.split(":")[0]!], pageSize: 200, ...(cursor ? { cursor } : {}) });
-        if (page.matches.some(match => match.ref === ref)) return true;
-        cursor = page.page.nextCursor;
-      } while (cursor);
-    } catch {
-      return false;
-    }
+    let cursor: string | undefined;
+    do {
+      const page = await catalog.resolve({ kind: "list", text, catalogIds: [ref.split(":")[0]!], pageSize: 200, ...(cursor ? { cursor } : {}) });
+      if (page.matches.some(match => match.ref === ref)) return true;
+      cursor = page.page.nextCursor;
+    } while (cursor);
     return false;
   }
 

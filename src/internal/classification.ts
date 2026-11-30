@@ -61,6 +61,11 @@ export async function readClassifications(root?: string): Promise<Classification
     if (data.version !== 1 || !data.skills || typeof data.skills !== "object" || Array.isArray(data.skills)) throw new Error("Invalid classification file.");
     for (const [ref, entry] of Object.entries(data.skills)) {
       if (!/^[a-z0-9][a-z0-9._-]*:.+$/u.test(ref)) throw new Error("Invalid classification ref.");
+      // Tolerate hand-edited spacing or casing duplicates instead of failing every read.
+      if (Array.isArray(entry.keywords) && entry.keywords.every(keyword => typeof keyword === "string")) {
+        const seen = new Set<string>();
+        entry.keywords = entry.keywords.map(normalizeKeyword).filter(keyword => keyword && !seen.has(keywordIdentity(keyword)) && seen.add(keywordIdentity(keyword)));
+      }
       validateClassification(entry);
     }
     return data;

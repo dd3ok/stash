@@ -23,7 +23,8 @@ function parseTerms(text: string): string[] {
 }
 
 const WORD_CHARACTER = /[a-z0-9]/u;
-const JOINERS = /[-_/.]/gu;
+// Only joiners between two word characters are optional, so "a-" stays "a-".
+const JOINERS = /(?<=[a-z0-9])[-_/.](?=[a-z0-9])/gu;
 
 function startsWord(field: string, term: string): boolean {
   for (let index = field.indexOf(term); index >= 0; index = field.indexOf(term, index + 1)) {
