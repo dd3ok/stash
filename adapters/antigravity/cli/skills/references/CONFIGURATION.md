@@ -35,6 +35,9 @@ exact ref and inspected SKILL.md hash, with optional user-confirmed `keywords`.
 Use `classify` to change category/purpose and `keyword` for search phrases;
 it works for external refs without modifying those libraries. Source attribution
 is separate from update provenance; only verified attribution may be recorded.
+Examples live in `<managedRoot>/.stash/examples.json` (by ref and SKILL.md
+hash) with files in `.stash/examples/` (by content hash); they also work for
+external refs.
 
 Cache contains one disposable aggregate snapshot. Missing/invalid cache or
 changed registrations rebuild it; lifecycle writes invalidate it. Outside edits

@@ -29,6 +29,9 @@ Stash discovers, reads, and explicitly stores local Agent Skills. A skill can co
 - Discarded skill trees go to the OS trash. If recycling is unavailable, cleanup
   reports the failure and retains the remaining path; it never falls back to
   permanent deletion. Transient lock and journal files use atomic cleanup.
+- Example files are Stash-owned copies stored by content hash. Unreferenced ones
+  are recycled best-effort and retried on the next example write; they are
+  never permanently deleted.
 - Remote managed provenance uses a canonical repository URL, caller-resolved
   immutable revision, exact case-sensitive repository-relative skill path, and
   exact `HEAD`, `refs/heads/...`, or `refs/tags/...` tracking ref. These four

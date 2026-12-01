@@ -2,9 +2,11 @@
 
 Two public modules keep read and mutation authority separate:
 
-- `StashCatalog`: list/filter, exact lookup, safe read, refresh and diagnostics.
-- `StashLifecycle`: install/update/archive/activate/deactivate/uninstall, classify
-  and status. Catalog registration never grants lifecycle write authority.
+- `StashCatalog`: list/filter, exact lookup, safe read, example preview, refresh
+  and diagnostics.
+- `StashLifecycle`: install/update/archive/activate/deactivate/uninstall, classify,
+  keyword, example set/remove and status. Catalog registration never grants
+  lifecycle write authority.
 
 ## Data ownership
 
@@ -13,6 +15,8 @@ config.yaml                   external roots + optional locations/page size
 managed/<name>/               canonical inactive skill files
 managed/.stash/records/       provenance, tree hashes, deployment ownership
 managed/.stash/catalog.json   hash-bound local category/purpose/attribution
+managed/.stash/examples.json  hash-bound representative example per ref
+managed/.stash/examples/      example files named by content hash
 managed/.stash/revision       mutation generation
 cache/catalog.json            disposable aggregate view
 ```
@@ -47,8 +51,8 @@ do not certify semantic judgment.
 
 ## Cache
 
-One aggregate JSON snapshot includes scan results, verified copy projection and
-local classification. Warm reads load this file and check configuration plus a
+One aggregate JSON snapshot includes scan results, verified copy projection,
+local classification and example summaries (never example files). Warm reads load this file and check configuration plus a
 small lifecycle revision; they do not reopen every skill or lifecycle record.
 
 Missing/corrupt cache and configuration changes rebuild it. Lifecycle writes
@@ -73,9 +77,10 @@ on rebuild, not every list. `doctor` performs a fresh read-only scan.
 
 Existing lifecycle transactions retain ownership checks, portable-tree
 validation, compare-and-swap updates, contained staging, recovery journals,
-tracked copy deployments and drift-preserving refusal. Classification uses the
-same mutation lock but never changes skill files or host settings.
-Uninstall removes its local classification as well as the owned tree/record.
+tracked copy deployments and drift-preserving refusal. Classification and
+examples use the same mutation lock but never change skill files or host
+settings. Uninstall removes its local classification and example as well as the
+owned tree/record.
 
 Discarded skill trees use OS recycling with no permanent-delete fallback;
 transient lock/journal metadata has ordinary atomic cleanup. Interrupted-process

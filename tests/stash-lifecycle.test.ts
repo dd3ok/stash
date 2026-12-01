@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync } from "node:fs";
+import fs, { readFileSync, writeFileSync } from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import {
   access,
   cp,
@@ -2260,6 +2261,93 @@ test("unknown PID probe errors fail closed without reclaiming ownership", async 
       value: originalKill,
     });
   }
+});
+
+test("a contended lock rename reports lifecycle-busy and leaves no temporary lock", async (t) => {
+  // Windows refuses the publishing rename with these codes when another
+  // process holds or is releasing the lock; by the time it is checked the
+  // lock may already be gone.
+  for (const code of ["EPERM", "EACCES", "EBUSY"]) {
+    const fixture = await lifecycleFixture();
+    const lifecycle = await createStashLifecycle({
+      catalogs: [],
+      managedRoot: fixture.managedRoot,
+      lifecycleHome: path.join(fixture.base, "home"),
+    });
+    await lifecycle.install({ source: fixture.sourceRoot });
+    const metadataRoot = path.join(fixture.managedRoot, ".stash");
+    const lockPath = path.join(metadataRoot, "lifecycle.lock");
+    const originalRename = fs.promises.rename;
+    let contended = 0;
+    const mocked = t.mock.method(fs.promises, "rename", async (source: fs.PathLike, destination: fs.PathLike) => {
+      if (destination === lockPath) {
+        contended += 1;
+        throw Object.assign(new Error(`Injected ${code} rename.`), { code });
+      }
+      return originalRename(source, destination);
+    });
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(
+        lifecycle.install({ source: fixture.sourceRoot }),
+        (error: unknown) =>
+          error instanceof StashError && error.code === "lifecycle-busy" && error.exitCode === 4,
+      );
+    } finally {
+      mocked.mock.restore();
+      syncBuiltinESMExports();
+    }
+    assert.equal(contended, 2); // One retry, then busy.
+    assert.deepEqual(
+      (await readdir(metadataRoot)).filter((name) => name.startsWith(".lifecycle-lock-")),
+      [],
+    );
+    await assert.rejects(access(lockPath));
+    assert.equal((await lifecycle.install({ source: fixture.sourceRoot })).status, "already-stored");
+  }
+});
+
+test("a lock released while its owner is read is acquired, not reported corrupt", async (t) => {
+  const fixture = await lifecycleFixture();
+  const lifecycle = await createStashLifecycle({
+    catalogs: [],
+    managedRoot: fixture.managedRoot,
+    lifecycleHome: path.join(fixture.base, "home"),
+  });
+  await lifecycle.install({ source: fixture.sourceRoot });
+  const lockPath = path.join(fixture.managedRoot, ".stash", "lifecycle.lock");
+  const ownerPath = path.join(lockPath, "owner.json");
+  await mkdir(lockPath, { recursive: false });
+  await writeFile(
+    ownerPath,
+    `${JSON.stringify({
+      schemaVersion: 1,
+      ownerToken: "00000000-0000-4000-8000-000000000006",
+      pid: process.pid,
+      createdAt: new Date(0).toISOString(),
+    })}\n`,
+    "utf8",
+  );
+  // The live holder releases the lock just as we read its owner.
+  const originalReadFile = fs.promises.readFile;
+  let released = false;
+  const mocked = t.mock.method(fs.promises, "readFile", async (target: fs.PathLike, ...rest: unknown[]) => {
+    if (!released && target === ownerPath) {
+      released = true;
+      await rm(lockPath, { recursive: true });
+      throw Object.assign(new Error("Injected release."), { code: "ENOENT" });
+    }
+    return (originalReadFile as (...args: unknown[]) => Promise<unknown>)(target, ...rest);
+  });
+  syncBuiltinESMExports();
+  try {
+    assert.equal((await lifecycle.install({ source: fixture.sourceRoot })).status, "already-stored");
+  } finally {
+    mocked.mock.restore();
+    syncBuiltinESMExports();
+  }
+  assert.equal(released, true);
+  await assert.rejects(access(lockPath));
 });
 
 test("managed storage rejects equality, nesting, and canonical catalog aliases", async (t) => {

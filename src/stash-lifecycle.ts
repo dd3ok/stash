@@ -16,6 +16,10 @@ import { isDeepStrictEqual } from "node:util";
 import { parse } from "yaml";
 import type {
   ClassifyRequest,
+  ExampleKind,
+  ExampleRequest,
+  ExampleRole,
+  SetExampleRequest,
   KeywordRequest,
   KeywordResult,
   CreateStashLifecycleOptions,
@@ -40,6 +44,7 @@ import { StashError } from "./types.js";
 import { loadConfiguration } from "./internal/configuration.js";
 import { createStashCatalog } from "./stash-catalog.js";
 import { keywordIdentity, MAX_KEYWORD_LENGTH, MAX_KEYWORDS, normalizeKeyword, readClassifications, validateClassification, writeClassifications } from "./internal/classification.js";
+import { kindOf, loadAsset, MAX_REQUEST_LENGTH, MAX_SOURCE_LENGTH, readExamples, safeAssetsDirectory, saveAsset, validateLine, writeExamples } from "./internal/examples.js";
 import { recyclePath } from "./internal/recycle-bin.js";
 import {
   lifecycleRefreshObservation,
@@ -329,6 +334,15 @@ async function pathType(
     }
     throw error;
   }
+}
+
+const LOCK_CONTENTION_CODES = new Set(["EPERM", "EACCES", "EBUSY"]);
+
+function isLockContention(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    LOCK_CONTENTION_CODES.has(String((error as NodeJS.ErrnoException).code))
+  );
 }
 
 function samePath(left: string, right: string): boolean {
@@ -1487,6 +1501,20 @@ class StashLifecycleImplementation implements StashLifecycle {
     return owner;
   }
 
+  // The holder may release the lock while we read it; that is not corruption.
+  async #readHeldLockOwner(
+    lockPath: string,
+  ): Promise<LifecycleLockOwner | undefined> {
+    try {
+      return await this.#readLockOwner(lockPath);
+    } catch (error) {
+      if ((await pathType(lockPath)) === "missing") {
+        return undefined;
+      }
+      throw error;
+    }
+  }
+
   #ownerState(owner: LifecycleLockOwner): "alive" | "dead" | "unknown" {
     try {
       process.kill(owner.pid, 0);
@@ -1519,7 +1547,12 @@ class StashLifecycleImplementation implements StashLifecycle {
         await rename(temporaryPath, lockPath);
         return true;
       } catch (error) {
-        if ((await pathType(lockPath)) === "directory") {
+        // Windows refuses a rename onto a held or mid-release lock with a
+        // contention code, and the holder may be gone by the time we look.
+        if (
+          (await pathType(lockPath)) === "directory" ||
+          isLockContention(error)
+        ) {
           return false;
         }
         throw error;
@@ -1596,7 +1629,10 @@ class StashLifecycleImplementation implements StashLifecycle {
       if (await this.#publishLock(lockPath, owner)) {
         return owner;
       }
-      const existing = await this.#readLockOwner(lockPath);
+      const existing = await this.#readHeldLockOwner(lockPath);
+      if (existing === undefined) {
+        continue; // Released since the failed publish: try again.
+      }
       if (this.#ownerState(existing) !== "dead") {
         throw new StashError(
           "lifecycle-busy",
@@ -1739,6 +1775,60 @@ class StashLifecycleImplementation implements StashLifecycle {
       validateClassification(entry);
       await writeClassifications(this.#managedRoot, data);
       return result("keywords-updated", keywords);
+    });
+  }
+
+  /**
+   * Registers or replaces a skill's one representative example. Files are
+   * copied into the managed store; the source files and catalogs are untouched.
+   */
+  async setExample(request: SetExampleRequest): Promise<{ status: "example-set"; ref: string; kind: ExampleKind }> {
+    const named = (["before", "after", "result", "reference"] as ExampleRole[])
+      .filter(role => request[role] !== undefined).map(role => [role, request[role]!] as const);
+    const kind = kindOf(named.map(([role]) => role));
+    if (!/^[a-z0-9][a-z0-9._-]*:.+$/u.test(request.ref) || !/^sha256:[a-f0-9]{64}$/u.test(request.contentHash) || !kind) {
+      throw new StashError("invalid-argument", "example set requires an exact ref, --expected-hash, and either --before with --after, --result, or --reference.", 2);
+    }
+    validateLine(request.request, "Request", MAX_REQUEST_LENGTH);
+    validateLine(request.source, "Source", MAX_SOURCE_LENGTH);
+    const current = async () => {
+      const catalog = await createStashCatalog({ ...this.#options, managedRoot: this.#managedRoot });
+      const selected = await catalog.read({ ref: request.ref, expectedHash: request.contentHash });
+      if (selected.status !== "ok") throw new StashError(selected.status, "An example requires the current, readable SKILL.md content hash.", 3);
+    };
+    // Check the skill and read every file before the lock, so a refused
+    // request never invalidates the list snapshot.
+    await current();
+    const loaded = await Promise.all(named.map(([role, file]) => loadAsset(role, file)));
+    await readExamples(this.#managedRoot);
+    await safeAssetsDirectory(this.#managedRoot);
+    return this.#withLock(async () => {
+      await current();
+      const assets = [];
+      for (const item of loaded) assets.push(await saveAsset(this.#managedRoot, item));
+      const data = await readExamples(this.#managedRoot);
+      data.examples[request.ref] = {
+        skillHash: request.contentHash,
+        ...(request.request ? { request: request.request } : {}),
+        ...(request.source ? { source: request.source } : {}),
+        assets,
+      };
+      // One index write replaces the previous example; until then it stays intact.
+      await writeExamples(this.#managedRoot, data);
+      return { status: "example-set" as const, ref: request.ref, kind };
+    });
+  }
+
+  /** Works for any ref, including skills that were removed or quarantined. */
+  async removeExample(request: ExampleRequest): Promise<{ status: "example-removed" | "unchanged"; ref: string }> {
+    if (!Object.hasOwn((await readExamples(this.#managedRoot)).examples, request.ref)) return { status: "unchanged", ref: request.ref };
+    await safeAssetsDirectory(this.#managedRoot);
+    return this.#withLock(async () => {
+      const data = await readExamples(this.#managedRoot);
+      if (!Object.hasOwn(data.examples, request.ref)) return { status: "unchanged" as const, ref: request.ref };
+      delete data.examples[request.ref];
+      await writeExamples(this.#managedRoot, data);
+      return { status: "example-removed" as const, ref: request.ref };
     });
   }
 
@@ -3067,6 +3157,16 @@ class StashLifecycleImplementation implements StashLifecycle {
         }
       } catch (error) {
         warning = `${warning ?? ""} Classification cleanup needs review: ${String(error)}`.trim();
+      }
+      try {
+        const examples = await readExamples(this.#managedRoot);
+        const ref = `managed:${record.name}`;
+        if (Object.hasOwn(examples.examples, ref)) {
+          delete examples.examples[ref];
+          await writeExamples(this.#managedRoot, examples);
+        }
+      } catch (error) {
+        warning = `${warning ?? ""} Example cleanup needs review: ${String(error)}`.trim();
       }
       return {
         status: "uninstalled",
