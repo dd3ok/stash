@@ -76,30 +76,18 @@ export async function loadSnapshot(configuration: StashConfiguration, cacheDir: 
     catch (error) { failures.push({ catalogId: catalog.id, message: `Catalog "${catalog.id}" could not be scanned: ${String(error)}` }); }
   }
   const projected = await projectManagedCopies(indexes, configuration.managedRoot);
-  const metadata = await readClassifications(configuration.managedRoot);
-  // Only the small example index is read here; example files wait for `example show`.
-  // Examples are optional previews: an unreadable index must not block browsing.
-  const exampleWarnings: CatalogWarning[] = [];
-  const examples = await readExamples(configuration.managedRoot).catch((error: unknown) => {
-    exampleWarnings.push({ code: "examples-unreadable", message: `${error instanceof Error ? error.message : String(error)} Fix or remove the file, then run refresh; cards show no examples until then.` });
-    return { version: 1 as const, examples: {} };
-  });
-  const classified = classifyIndexes(projected.indexes, metadata);
-  classified.warnings.push(...exampleWarnings);
-  classified.indexes = attachExamples(classified.indexes, examples);
   const visible = new Set(projected.indexes.flatMap(index => index.records.map(record => record.ref)));
-  const copies = attachExamples(classifyIndexes(indexes.map(index => ({ ...index, records: index.records.filter(record => !visible.has(record.ref)) })), metadata)
-    .indexes, examples).flatMap(index => index.records);
+  const copies = indexes.flatMap(index => index.records.filter(record => !visible.has(record.ref)));
   if (before !== await revision(configuration.managedRoot)) {
     throw new StashError("catalog-changed", "Catalog changed during indexing. Retry the request.", 4);
   }
   const result: CatalogSnapshot = {
     version: INDEX_SCHEMA_VERSION, key,
-    fingerprint: sha256(JSON.stringify({ indexes: classified.indexes.map(index => ({ catalogId: index.catalogId, records: index.records, warnings: index.warnings })), copies, warnings: classified.warnings, failures })),
+    fingerprint: sha256(JSON.stringify({ indexes: projected.indexes.map(index => ({ catalogId: index.catalogId, records: index.records, warnings: index.warnings })), copies, failures })),
     generatedAt: new Date(now()).toISOString(),
-    indexes: classified.indexes,
+    indexes: projected.indexes,
     copies,
-    warnings: classified.warnings,
+    warnings: [],
     failures,
   };
   await mkdir(cacheDir, { recursive: true });
@@ -117,4 +105,34 @@ export async function loadSnapshot(configuration: StashConfiguration, cacheDir: 
   }
   catch (error) { await recyclePath(temporary).catch(() => undefined); throw error; }
   return result;
+}
+
+/**
+ * Local notes (classification, keywords, examples) are merged at read time,
+ * not cached in the snapshot, so writing a note never forces a rescan.
+ * Both files are small; an unreadable example index degrades to a warning.
+ */
+/** The fingerprint covers snapshot and notes, so list cursors follow both. */
+export async function withNotes(snapshot: CatalogSnapshot, managedRoot?: string): Promise<CatalogSnapshot> {
+  const metadata = await readClassifications(managedRoot);
+  const warnings: CatalogWarning[] = [];
+  const examples = await readExamples(managedRoot).catch((error: unknown) => {
+    warnings.push({ code: "examples-unreadable", message: `${error instanceof Error ? error.message : String(error)} Fix or remove the file; cards show no examples until then.` });
+    return { version: 1 as const, examples: {} };
+  });
+  const classified = classifyIndexes(snapshot.indexes, metadata);
+  const copyIndex: CatalogIndex = {
+    schemaVersion: INDEX_SCHEMA_VERSION, catalogId: "(copies)", root: "", generatedAt: "", fingerprint: "", records: snapshot.copies, warnings: [],
+  };
+  // Copy warnings stay out: copies only show in catalog-scoped requests.
+  const copies = attachExamples(classifyIndexes([copyIndex], metadata).indexes, examples).flatMap(index => index.records);
+  return {
+    ...snapshot,
+    indexes: attachExamples(classified.indexes, examples),
+    copies,
+    warnings: [...snapshot.warnings, ...classified.warnings, ...warnings],
+    fingerprint: sha256(`${snapshot.fingerprint}
+${sha256(JSON.stringify(metadata))}
+${sha256(JSON.stringify(examples))}`),
+  };
 }

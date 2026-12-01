@@ -196,9 +196,10 @@ test("keywords store only user phrases that search would miss, and survive revie
   assert.deepEqual(await refs("화면 맞춤"), [adapt.ref]);
   // Refused requests do not take the lock, so the list snapshot survives.
   const revision = path.join(options.managedRoot, ".stash", "revision");
-  const before = await readFile(revision, "utf8");
+  const revisionOf = () => readFile(revision, "utf8").catch(() => "");
+  const before = await revisionOf();
   await assert.rejects(lifecycle.keyword({ ref: review.ref, contentHash: review.contentHash, add: ["리뷰"] }), { code: "classify-first" });
-  assert.equal(await readFile(revision, "utf8"), before);
+  assert.equal(await revisionOf(), before);
 
   await assert.rejects(lifecycle.keyword({ ref: adapt.ref, contentHash: adapt.contentHash, add: ["x".repeat(41)] }), { code: "invalid-classification" });
   await assert.rejects(lifecycle.keyword({ ref: adapt.ref, contentHash: "sha256:" + "0".repeat(64), add: ["다른 표현"] }), { code: "hash-mismatch" });
@@ -398,6 +399,8 @@ test("explicit attribution replacement or clearing stays explicit and upstream p
   await lifecycle.classify(request);
   assert.deepEqual((await catalog.resolve({ kind: "exact", name: exact.ref })).matches[0]!.source, {});
   await writeFile(path.join(root, "frontend", "adapt", "stash.meta.yaml"), "schemaVersion: 1\nsource:\n  url: https://github.com/upstream/skills\n");
+  // Note writes do not rescan; outside edits need refresh.
+  await catalog.refresh();
   await lifecycle.classify({ ...request, source: replacement });
   await lifecycle.classify(request);
   const preserved = await catalog.resolve({ kind: "exact", name: exact.ref });

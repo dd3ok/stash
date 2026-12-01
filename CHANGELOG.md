@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Writing a note (`classify`, `keyword`, `example set/remove`) no longer
+  invalidates the list snapshot. Notes are merged at read time from their two
+  small files, so the next list needs no rescan: on a 288-skill store, a list
+  right after a write dropped from about 1.8 s to about 0.22 s, and registering
+  87 examples (exact + set each) from about 165 s to about 43 s. Plain reads are
+  unchanged within noise. A note write no longer
+  refreshes outside edits as a side effect; run `refresh` after them. Cursors
+  still follow notes. Snapshot index version 7.
+- `example show` also compares the whole skill folder hash recorded at
+  registration, so a changed script or asset marks the example `stale`. Cards
+  keep following the cheaper SKILL.md hash.
+- `doctor` reports `orphaned-notes` for classification or examples whose ref
+  no longer exists after a move or removal.
 - On Windows, a contended lifecycle lock (EPERM, EACCES or EBUSY on the
   publishing rename, or a lock released while its owner is read) retries once
   and then reports `lifecycle-busy` (exit 4) instead of an unexpected error.

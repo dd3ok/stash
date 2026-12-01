@@ -4,6 +4,7 @@ import path from "node:path";
 import type { CatalogIndex, ExampleKind, ExampleRole, SkillExampleSummary } from "../types.js";
 import { StashError } from "../types.js";
 import { recyclePath } from "./recycle-bin.js";
+import { fingerprintTree } from "./tree-fingerprint.js";
 import { sha256 } from "./util.js";
 
 /**
@@ -19,6 +20,12 @@ export interface ExampleAsset {
 
 export interface ExampleEntry {
   skillHash: string;
+  /**
+   * Hash of the whole skill folder at registration. Cards follow the cheap
+   * SKILL.md hash; opening an example also compares the folder, so a changed
+   * script or asset marks it stale too. Absent on older entries.
+   */
+  treeHash?: string;
   request?: string;
   source?: string;
   assets: ExampleAsset[];
@@ -74,11 +81,18 @@ export function validateLine(value: string | undefined, label: string, limit: nu
 
 function validEntry(entry: ExampleEntry): boolean {
   return !!entry && typeof entry === "object" && /^sha256:[a-f0-9]{64}$/u.test(entry.skillHash) &&
+    (entry.treeHash === undefined || /^sha256:[a-f0-9]{64}$/u.test(entry.treeHash)) &&
     (entry.request === undefined || typeof entry.request === "string") &&
     (entry.source === undefined || typeof entry.source === "string") &&
     Array.isArray(entry.assets) &&
     entry.assets.every(asset => asset && ROLES.has(asset.role) && /^sha256:[a-f0-9]{64}$/u.test(asset.hash) && mediaTypeOf(asset.ext) !== undefined) &&
     kindOf(entry.assets.map(asset => asset.role)) !== undefined;
+}
+
+/** The folder hash of the skill whose SKILL.md is at `skillFile`, or undefined. */
+export async function skillTreeHash(skillFile: string): Promise<string | undefined> {
+  try { return (await fingerprintTree(path.dirname(skillFile))).treeHash; }
+  catch { return undefined; }
 }
 
 export async function readExamples(root?: string): Promise<ExampleFile> {

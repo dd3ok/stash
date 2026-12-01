@@ -44,7 +44,7 @@ import { StashError } from "./types.js";
 import { loadConfiguration } from "./internal/configuration.js";
 import { createStashCatalog } from "./stash-catalog.js";
 import { keywordIdentity, MAX_KEYWORD_LENGTH, MAX_KEYWORDS, normalizeKeyword, readClassifications, validateClassification, writeClassifications } from "./internal/classification.js";
-import { kindOf, loadAsset, MAX_REQUEST_LENGTH, MAX_SOURCE_LENGTH, readExamples, safeAssetsDirectory, saveAsset, validateLine, writeExamples } from "./internal/examples.js";
+import { kindOf, loadAsset, skillTreeHash, MAX_REQUEST_LENGTH, MAX_SOURCE_LENGTH, readExamples, safeAssetsDirectory, saveAsset, validateLine, writeExamples } from "./internal/examples.js";
 import { recyclePath } from "./internal/recycle-bin.js";
 import {
   lifecycleRefreshObservation,
@@ -1683,12 +1683,29 @@ class StashLifecycleImplementation implements StashLifecycle {
     }
   }
 
+  /**
+   * Local notes (classification, keywords, examples) are merged at read time,
+   * so writing one takes the same exclusive lock but leaves the snapshot
+   * revision alone: the next list needs no rescan.
+   */
+  async #withNotesLock<T>(operation: () => Promise<T>): Promise<T> {
+    await this.#ensureLayout();
+    const lockPath = path.join(this.#metadataRoot(), "lifecycle.lock");
+    const owner = await this.#acquireLock(lockPath);
+    try {
+      await this.#assertManagedLayout();
+      return await operation();
+    } finally {
+      await this.#releaseLock(lockPath, owner);
+    }
+  }
+
   async classify(request: ClassifyRequest): Promise<{ status: "classified"; ref: string }> {
     validateClassification(request);
     if (!/^[a-z0-9][a-z0-9._-]*:.+$/u.test(request.ref)) {
       throw new StashError("invalid-argument", "classify requires an exact catalog ref.", 2);
     }
-    return this.#withLock(async () => {
+    return this.#withNotesLock(async () => {
       const catalog = await createStashCatalog({ ...this.#options, managedRoot: this.#managedRoot });
       const selected = await catalog.read({ ref: request.ref, expectedHash: request.contentHash });
       if (selected.status !== "ok") {
@@ -1754,7 +1771,7 @@ class StashLifecycleImplementation implements StashLifecycle {
     if (isDeepStrictEqual(plan(current.keywords ?? []), current.keywords ?? [])) {
       return result(alreadyFindable.length ? "already-findable" : "unchanged", current.keywords ?? []);
     }
-    return this.#withLock(async () => {
+    return this.#withNotesLock(async () => {
       const lockedCatalog = await createStashCatalog({ ...this.#options, managedRoot: this.#managedRoot });
       const selected = await lockedCatalog.read({ ref: request.ref, expectedHash: request.contentHash });
       if (selected.status !== "ok") {
@@ -1791,10 +1808,11 @@ class StashLifecycleImplementation implements StashLifecycle {
     }
     validateLine(request.request, "Request", MAX_REQUEST_LENGTH);
     validateLine(request.source, "Source", MAX_SOURCE_LENGTH);
-    const current = async () => {
+    const current = async (): Promise<string | undefined> => {
       const catalog = await createStashCatalog({ ...this.#options, managedRoot: this.#managedRoot });
-      const selected = await catalog.read({ ref: request.ref, expectedHash: request.contentHash });
+      const selected = await catalog.read({ ref: request.ref, expectedHash: request.contentHash, representation: "local-path" });
       if (selected.status !== "ok") throw new StashError(selected.status, "An example requires the current, readable SKILL.md content hash.", 3);
+      return selected.localPath && await skillTreeHash(selected.localPath);
     };
     // Check the skill and read every file before the lock, so a refused
     // request never invalidates the list snapshot.
@@ -1802,13 +1820,14 @@ class StashLifecycleImplementation implements StashLifecycle {
     const loaded = await Promise.all(named.map(([role, file]) => loadAsset(role, file)));
     await readExamples(this.#managedRoot);
     await safeAssetsDirectory(this.#managedRoot);
-    return this.#withLock(async () => {
-      await current();
+    return this.#withNotesLock(async () => {
+      const treeHash = await current();
       const assets = [];
       for (const item of loaded) assets.push(await saveAsset(this.#managedRoot, item));
       const data = await readExamples(this.#managedRoot);
       data.examples[request.ref] = {
         skillHash: request.contentHash,
+        ...(treeHash ? { treeHash } : {}),
         ...(request.request ? { request: request.request } : {}),
         ...(request.source ? { source: request.source } : {}),
         assets,
@@ -1823,7 +1842,7 @@ class StashLifecycleImplementation implements StashLifecycle {
   async removeExample(request: ExampleRequest): Promise<{ status: "example-removed" | "unchanged"; ref: string }> {
     if (!Object.hasOwn((await readExamples(this.#managedRoot)).examples, request.ref)) return { status: "unchanged", ref: request.ref };
     await safeAssetsDirectory(this.#managedRoot);
-    return this.#withLock(async () => {
+    return this.#withNotesLock(async () => {
       const data = await readExamples(this.#managedRoot);
       if (!Object.hasOwn(data.examples, request.ref)) return { status: "unchanged" as const, ref: request.ref };
       delete data.examples[request.ref];

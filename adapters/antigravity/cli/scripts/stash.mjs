@@ -7372,7 +7372,7 @@ import path10 from "node:path";
 
 // src/types.ts
 var RESULT_SCHEMA_VERSION = 2;
-var INDEX_SCHEMA_VERSION = 6;
+var INDEX_SCHEMA_VERSION = 7;
 var StashError = class extends Error {
   exitCode;
   code;
@@ -8570,146 +8570,18 @@ function classifyIndexes(indexes, data) {
 
 // src/internal/examples.ts
 import { randomUUID as randomUUID2 } from "node:crypto";
-import { lstat as lstat3, mkdir, readFile as readFile4, readdir as readdir2, rename as rename2, writeFile as writeFile2 } from "node:fs/promises";
-import path6 from "node:path";
-var IMAGE = /* @__PURE__ */ new Map([[".png", "image/png"], [".gif", "image/gif"], [".jpg", "image/jpeg"], [".jpeg", "image/jpeg"], [".webp", "image/webp"]]);
-var TEXT = /* @__PURE__ */ new Map([[".txt", "text/plain"], [".md", "text/markdown"]]);
-var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-var MAX_TEXT_BYTES = 64 * 1024;
-var MAX_REQUEST_LENGTH = 500;
-var MAX_SOURCE_LENGTH = 200;
-var ROLES = /* @__PURE__ */ new Set(["before", "after", "result", "reference"]);
-var SHAPES = [
-  ["before-after", ["before", "after"]],
-  ["result", ["result"]],
-  ["reference", ["reference"]]
-];
-var examplesPath = (root) => path6.join(root, ".stash", "examples.json");
-var assetsDirectory = (root) => path6.join(root, ".stash", "examples");
-var assetPath = (root, asset) => path6.join(assetsDirectory(root), `${asset.hash.slice(7)}${asset.ext}`);
-var mediaTypeOf = (ext) => IMAGE.get(ext) ?? TEXT.get(ext);
-var isText = (ext) => TEXT.has(ext);
-function kindOf(roles) {
-  const sorted = [...roles].sort().join(",");
-  return SHAPES.find(([, shape]) => [...shape].sort().join(",") === sorted)?.[0];
-}
-function summarize(entry) {
-  const kind = kindOf(entry.assets.map((asset) => asset.role));
-  const shown = entry.assets.find((asset) => asset.role !== "before");
-  if (!kind || !shown) return void 0;
-  return { kind, format: isText(shown.ext) ? "text" : shown.ext.slice(1) };
-}
-var UNSAFE_TEXT = /[\p{Cc}‪-‮⁦-⁩]/u;
-function validateLine(value, label, limit) {
-  if (value !== void 0 && (!value.trim() || value.length > limit || UNSAFE_TEXT.test(value))) {
-    throw new StashError("invalid-example", `${label} is one line of 1\u2013${limit} characters without control characters.`, 2);
-  }
-}
-function validEntry(entry) {
-  return !!entry && typeof entry === "object" && /^sha256:[a-f0-9]{64}$/u.test(entry.skillHash) && (entry.request === void 0 || typeof entry.request === "string") && (entry.source === void 0 || typeof entry.source === "string") && Array.isArray(entry.assets) && entry.assets.every((asset) => asset && ROLES.has(asset.role) && /^sha256:[a-f0-9]{64}$/u.test(asset.hash) && mediaTypeOf(asset.ext) !== void 0) && kindOf(entry.assets.map((asset) => asset.role)) !== void 0;
-}
-async function readExamples(root) {
-  if (!root) return { version: 1, examples: {} };
-  try {
-    const parent = await lstat3(path6.join(root, ".stash"));
-    const file = examplesPath(root);
-    const info = await lstat3(file);
-    if (!parent.isDirectory() || parent.isSymbolicLink() || !info.isFile() || info.isSymbolicLink() || info.size > 16777216) {
-      throw new Error("Example metadata must be a regular local file (at most 16 MiB).");
-    }
-    const data = JSON.parse(await readFile4(file, "utf8"));
-    if (data.version !== 1 || !data.examples || typeof data.examples !== "object" || Array.isArray(data.examples) || !Object.values(data.examples).every(validEntry)) throw new Error("Invalid example file.");
-    return data;
-  } catch (error) {
-    if (error.code === "ENOENT") return { version: 1, examples: {} };
-    throw new StashError("invalid-example", `Cannot read example metadata: ${String(error)}`, 5);
-  }
-}
-async function loadAsset(role, file) {
-  const raw = path6.extname(file).toLowerCase();
-  if (!mediaTypeOf(raw)) {
-    throw new StashError("invalid-example", `Example files must be PNG, GIF, JPEG, WebP, .txt or .md: "${file}".`, 2);
-  }
-  let info;
-  try {
-    info = await lstat3(file);
-  } catch {
-    throw new StashError("invalid-example", `Example file not found: "${file}".`, 2);
-  }
-  const limit = isText(raw) ? MAX_TEXT_BYTES : MAX_IMAGE_BYTES;
-  if (!info.isFile() || info.isSymbolicLink()) throw new StashError("invalid-example", `Example file must be a regular file, not a link: "${file}".`, 2);
-  if (info.size > limit) throw new StashError("invalid-example", `Example file exceeds ${limit} bytes: "${file}".`, 2);
-  const buffer = await readFile4(file);
-  if (buffer.length > limit) throw new StashError("invalid-example", `Example file exceeds ${limit} bytes: "${file}".`, 2);
-  if (isText(raw) && buffer.includes(0)) throw new StashError("invalid-example", `Text example contains binary data: "${file}".`, 2);
-  return { role, ext: raw === ".jpeg" ? ".jpg" : raw, buffer };
-}
-async function safeAssetsDirectory(root, create = false) {
-  const directory = assetsDirectory(root);
-  try {
-    const info = await lstat3(directory);
-    if (info.isDirectory() && !info.isSymbolicLink()) return true;
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-    if (!create) return false;
-    await mkdir(directory);
-    return true;
-  }
-  throw new StashError("unsafe-managed-layout", `"${directory}" must be a real directory, not a link.`, 3);
-}
-async function saveAsset(root, loaded) {
-  const asset = { role: loaded.role, hash: sha256(loaded.buffer), ext: loaded.ext };
-  await safeAssetsDirectory(root, true);
-  await atomicWrite(assetPath(root, asset), loaded.buffer);
-  return asset;
-}
-async function writeExamples(root, data) {
-  const sweep = await safeAssetsDirectory(root);
-  await atomicWrite(examplesPath(root), `${JSON.stringify(data, null, 2)}
-`);
-  const used = new Set(Object.values(data.examples).flatMap((entry) => entry.assets.map((asset) => path6.basename(assetPath(root, asset)))));
-  if (!sweep) return;
-  for (const name of await readdir2(assetsDirectory(root))) {
-    if (!used.has(name)) await recyclePath(path6.join(assetsDirectory(root), name)).catch(() => void 0);
-  }
-}
-async function atomicWrite(file, content) {
-  const temporary = `${file}.${randomUUID2()}.tmp`;
-  await writeFile2(temporary, content, { flag: "wx" });
-  try {
-    await rename2(temporary, file);
-  } catch (error) {
-    await recyclePath(temporary).catch(() => void 0);
-    throw error;
-  }
-}
-function attachExamples(indexes, data) {
-  if (!Object.keys(data.examples).length) return indexes;
-  return indexes.map((index) => ({ ...index, records: index.records.map((record) => {
-    const entry = Object.hasOwn(data.examples, record.ref) ? data.examples[record.ref] : void 0;
-    const example = entry && entry.skillHash === record.contentHash ? summarize(entry) : void 0;
-    return example ? { ...record, example } : record;
-  }) }));
-}
-
-// src/internal/managed-projection.ts
-import {
-  lstat as lstat5,
-  readFile as readFile6,
-  readdir as readdir4,
-  realpath as realpath4
-} from "node:fs/promises";
-import path8 from "node:path";
+import { lstat as lstat4, mkdir, readFile as readFile5, readdir as readdir3, rename as rename2, writeFile as writeFile2 } from "node:fs/promises";
+import path7 from "node:path";
 
 // src/internal/tree-fingerprint.ts
 import {
-  lstat as lstat4,
-  readFile as readFile5,
-  readdir as readdir3,
+  lstat as lstat3,
+  readFile as readFile4,
+  readdir as readdir2,
   realpath as realpath3,
   stat as stat3
 } from "node:fs/promises";
-import path7 from "node:path";
+import path6 from "node:path";
 var MAX_FILES = 1e4;
 var MAX_TOTAL_BYTES = 256 * 1024 * 1024;
 var WINDOWS_RESERVED_NAMES = /* @__PURE__ */ new Set([
@@ -8775,10 +8647,10 @@ function portablePathKey(relativePath) {
   return relativePath.normalize("NFKC").toLocaleLowerCase("und");
 }
 async function fingerprintTree(sourceRoot, capturePaths = /* @__PURE__ */ new Set()) {
-  const rootInput = path7.resolve(sourceRoot);
+  const rootInput = path6.resolve(sourceRoot);
   let rootInfo;
   try {
-    rootInfo = await lstat4(rootInput);
+    rootInfo = await lstat3(rootInput);
   } catch (error) {
     throw new TreeFingerprintError(
       "root-unavailable",
@@ -8800,7 +8672,7 @@ async function fingerprintTree(sourceRoot, capturePaths = /* @__PURE__ */ new Se
   let fileCount = 0;
   let totalBytes = 0;
   async function walk(directory, relativeDirectory) {
-    const children = await readdir3(directory, { withFileTypes: true });
+    const children = await readdir2(directory, { withFileTypes: true });
     children.sort((left, right) => left.name.localeCompare(right.name, "en"));
     for (const child of children) {
       if (relativeDirectory === "" && child.name === ".git") {
@@ -8817,8 +8689,8 @@ async function fingerprintTree(sourceRoot, capturePaths = /* @__PURE__ */ new Se
         );
       }
       pathKeys.add(key);
-      const childPath = path7.join(directory, child.name);
-      const before = await lstat4(childPath);
+      const childPath = path6.join(directory, child.name);
+      const before = await lstat3(childPath);
       if (before.isSymbolicLink()) {
         throw new TreeFingerprintError(
           "linked-tree",
@@ -8855,7 +8727,7 @@ async function fingerprintTree(sourceRoot, capturePaths = /* @__PURE__ */ new Se
           relativePath
         );
       }
-      const content = await readFile5(childPath);
+      const content = await readFile4(childPath);
       const after = await stat3(childPath);
       if (after.size !== before.size || after.mtimeMs !== before.mtimeMs) {
         throw new TreeFingerprintError(
@@ -8886,6 +8758,143 @@ async function fingerprintTree(sourceRoot, capturePaths = /* @__PURE__ */ new Se
     captured
   };
 }
+
+// src/internal/examples.ts
+var IMAGE = /* @__PURE__ */ new Map([[".png", "image/png"], [".gif", "image/gif"], [".jpg", "image/jpeg"], [".jpeg", "image/jpeg"], [".webp", "image/webp"]]);
+var TEXT = /* @__PURE__ */ new Map([[".txt", "text/plain"], [".md", "text/markdown"]]);
+var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+var MAX_TEXT_BYTES = 64 * 1024;
+var MAX_REQUEST_LENGTH = 500;
+var MAX_SOURCE_LENGTH = 200;
+var ROLES = /* @__PURE__ */ new Set(["before", "after", "result", "reference"]);
+var SHAPES = [
+  ["before-after", ["before", "after"]],
+  ["result", ["result"]],
+  ["reference", ["reference"]]
+];
+var examplesPath = (root) => path7.join(root, ".stash", "examples.json");
+var assetsDirectory = (root) => path7.join(root, ".stash", "examples");
+var assetPath = (root, asset) => path7.join(assetsDirectory(root), `${asset.hash.slice(7)}${asset.ext}`);
+var mediaTypeOf = (ext) => IMAGE.get(ext) ?? TEXT.get(ext);
+var isText = (ext) => TEXT.has(ext);
+function kindOf(roles) {
+  const sorted = [...roles].sort().join(",");
+  return SHAPES.find(([, shape]) => [...shape].sort().join(",") === sorted)?.[0];
+}
+function summarize(entry) {
+  const kind = kindOf(entry.assets.map((asset) => asset.role));
+  const shown = entry.assets.find((asset) => asset.role !== "before");
+  if (!kind || !shown) return void 0;
+  return { kind, format: isText(shown.ext) ? "text" : shown.ext.slice(1) };
+}
+var UNSAFE_TEXT = /[\p{Cc}‪-‮⁦-⁩]/u;
+function validateLine(value, label, limit) {
+  if (value !== void 0 && (!value.trim() || value.length > limit || UNSAFE_TEXT.test(value))) {
+    throw new StashError("invalid-example", `${label} is one line of 1\u2013${limit} characters without control characters.`, 2);
+  }
+}
+function validEntry(entry) {
+  return !!entry && typeof entry === "object" && /^sha256:[a-f0-9]{64}$/u.test(entry.skillHash) && (entry.treeHash === void 0 || /^sha256:[a-f0-9]{64}$/u.test(entry.treeHash)) && (entry.request === void 0 || typeof entry.request === "string") && (entry.source === void 0 || typeof entry.source === "string") && Array.isArray(entry.assets) && entry.assets.every((asset) => asset && ROLES.has(asset.role) && /^sha256:[a-f0-9]{64}$/u.test(asset.hash) && mediaTypeOf(asset.ext) !== void 0) && kindOf(entry.assets.map((asset) => asset.role)) !== void 0;
+}
+async function skillTreeHash(skillFile) {
+  try {
+    return (await fingerprintTree(path7.dirname(skillFile))).treeHash;
+  } catch {
+    return void 0;
+  }
+}
+async function readExamples(root) {
+  if (!root) return { version: 1, examples: {} };
+  try {
+    const parent = await lstat4(path7.join(root, ".stash"));
+    const file = examplesPath(root);
+    const info = await lstat4(file);
+    if (!parent.isDirectory() || parent.isSymbolicLink() || !info.isFile() || info.isSymbolicLink() || info.size > 16777216) {
+      throw new Error("Example metadata must be a regular local file (at most 16 MiB).");
+    }
+    const data = JSON.parse(await readFile5(file, "utf8"));
+    if (data.version !== 1 || !data.examples || typeof data.examples !== "object" || Array.isArray(data.examples) || !Object.values(data.examples).every(validEntry)) throw new Error("Invalid example file.");
+    return data;
+  } catch (error) {
+    if (error.code === "ENOENT") return { version: 1, examples: {} };
+    throw new StashError("invalid-example", `Cannot read example metadata: ${String(error)}`, 5);
+  }
+}
+async function loadAsset(role, file) {
+  const raw = path7.extname(file).toLowerCase();
+  if (!mediaTypeOf(raw)) {
+    throw new StashError("invalid-example", `Example files must be PNG, GIF, JPEG, WebP, .txt or .md: "${file}".`, 2);
+  }
+  let info;
+  try {
+    info = await lstat4(file);
+  } catch {
+    throw new StashError("invalid-example", `Example file not found: "${file}".`, 2);
+  }
+  const limit = isText(raw) ? MAX_TEXT_BYTES : MAX_IMAGE_BYTES;
+  if (!info.isFile() || info.isSymbolicLink()) throw new StashError("invalid-example", `Example file must be a regular file, not a link: "${file}".`, 2);
+  if (info.size > limit) throw new StashError("invalid-example", `Example file exceeds ${limit} bytes: "${file}".`, 2);
+  const buffer = await readFile5(file);
+  if (buffer.length > limit) throw new StashError("invalid-example", `Example file exceeds ${limit} bytes: "${file}".`, 2);
+  if (isText(raw) && buffer.includes(0)) throw new StashError("invalid-example", `Text example contains binary data: "${file}".`, 2);
+  return { role, ext: raw === ".jpeg" ? ".jpg" : raw, buffer };
+}
+async function safeAssetsDirectory(root, create = false) {
+  const directory = assetsDirectory(root);
+  try {
+    const info = await lstat4(directory);
+    if (info.isDirectory() && !info.isSymbolicLink()) return true;
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    if (!create) return false;
+    await mkdir(directory);
+    return true;
+  }
+  throw new StashError("unsafe-managed-layout", `"${directory}" must be a real directory, not a link.`, 3);
+}
+async function saveAsset(root, loaded) {
+  const asset = { role: loaded.role, hash: sha256(loaded.buffer), ext: loaded.ext };
+  await safeAssetsDirectory(root, true);
+  await atomicWrite(assetPath(root, asset), loaded.buffer);
+  return asset;
+}
+async function writeExamples(root, data) {
+  const sweep = await safeAssetsDirectory(root);
+  await atomicWrite(examplesPath(root), `${JSON.stringify(data, null, 2)}
+`);
+  const used = new Set(Object.values(data.examples).flatMap((entry) => entry.assets.map((asset) => path7.basename(assetPath(root, asset)))));
+  if (!sweep) return;
+  for (const name of await readdir3(assetsDirectory(root))) {
+    if (!used.has(name)) await recyclePath(path7.join(assetsDirectory(root), name)).catch(() => void 0);
+  }
+}
+async function atomicWrite(file, content) {
+  const temporary = `${file}.${randomUUID2()}.tmp`;
+  await writeFile2(temporary, content, { flag: "wx" });
+  try {
+    await rename2(temporary, file);
+  } catch (error) {
+    await recyclePath(temporary).catch(() => void 0);
+    throw error;
+  }
+}
+function attachExamples(indexes, data) {
+  if (!Object.keys(data.examples).length) return indexes;
+  return indexes.map((index) => ({ ...index, records: index.records.map((record) => {
+    const entry = Object.hasOwn(data.examples, record.ref) ? data.examples[record.ref] : void 0;
+    const example = entry && entry.skillHash === record.contentHash ? summarize(entry) : void 0;
+    return example ? { ...record, example } : record;
+  }) }));
+}
+
+// src/internal/managed-projection.ts
+import {
+  lstat as lstat5,
+  readFile as readFile6,
+  readdir as readdir4,
+  realpath as realpath4
+} from "node:fs/promises";
+import path8 from "node:path";
 
 // src/internal/lifecycle-provenance.ts
 var SUPPORTED_REPOSITORY_PROTOCOLS = /* @__PURE__ */ new Set([
@@ -9203,28 +9212,19 @@ async function loadSnapshot(configuration, cacheDir, now, force = false) {
     }
   }
   const projected = await projectManagedCopies(indexes, configuration.managedRoot);
-  const metadata = await readClassifications(configuration.managedRoot);
-  const exampleWarnings = [];
-  const examples = await readExamples(configuration.managedRoot).catch((error) => {
-    exampleWarnings.push({ code: "examples-unreadable", message: `${error instanceof Error ? error.message : String(error)} Fix or remove the file, then run refresh; cards show no examples until then.` });
-    return { version: 1, examples: {} };
-  });
-  const classified = classifyIndexes(projected.indexes, metadata);
-  classified.warnings.push(...exampleWarnings);
-  classified.indexes = attachExamples(classified.indexes, examples);
   const visible = new Set(projected.indexes.flatMap((index) => index.records.map((record) => record.ref)));
-  const copies = attachExamples(classifyIndexes(indexes.map((index) => ({ ...index, records: index.records.filter((record) => !visible.has(record.ref)) })), metadata).indexes, examples).flatMap((index) => index.records);
+  const copies = indexes.flatMap((index) => index.records.filter((record) => !visible.has(record.ref)));
   if (before !== await revision(configuration.managedRoot)) {
     throw new StashError("catalog-changed", "Catalog changed during indexing. Retry the request.", 4);
   }
   const result = {
     version: INDEX_SCHEMA_VERSION,
     key,
-    fingerprint: sha256(JSON.stringify({ indexes: classified.indexes.map((index) => ({ catalogId: index.catalogId, records: index.records, warnings: index.warnings })), copies, warnings: classified.warnings, failures })),
+    fingerprint: sha256(JSON.stringify({ indexes: projected.indexes.map((index) => ({ catalogId: index.catalogId, records: index.records, warnings: index.warnings })), copies, failures })),
     generatedAt: new Date(now()).toISOString(),
-    indexes: classified.indexes,
+    indexes: projected.indexes,
     copies,
-    warnings: classified.warnings,
+    warnings: [],
     failures
   };
   await mkdir2(cacheDir, { recursive: true });
@@ -9245,6 +9245,34 @@ async function loadSnapshot(configuration, cacheDir, now, force = false) {
     throw error;
   }
   return result;
+}
+async function withNotes(snapshot, managedRoot) {
+  const metadata = await readClassifications(managedRoot);
+  const warnings = [];
+  const examples = await readExamples(managedRoot).catch((error) => {
+    warnings.push({ code: "examples-unreadable", message: `${error instanceof Error ? error.message : String(error)} Fix or remove the file; cards show no examples until then.` });
+    return { version: 1, examples: {} };
+  });
+  const classified = classifyIndexes(snapshot.indexes, metadata);
+  const copyIndex = {
+    schemaVersion: INDEX_SCHEMA_VERSION,
+    catalogId: "(copies)",
+    root: "",
+    generatedAt: "",
+    fingerprint: "",
+    records: snapshot.copies,
+    warnings: []
+  };
+  const copies = attachExamples(classifyIndexes([copyIndex], metadata).indexes, examples).flatMap((index) => index.records);
+  return {
+    ...snapshot,
+    indexes: attachExamples(classified.indexes, examples),
+    copies,
+    warnings: [...snapshot.warnings, ...classified.warnings, ...warnings],
+    fingerprint: sha256(`${snapshot.fingerprint}
+${sha256(JSON.stringify(metadata))}
+${sha256(JSON.stringify(examples))}`)
+  };
 }
 
 // src/stash-catalog.ts
@@ -9423,7 +9451,7 @@ var StashCatalogImplementation = class {
       if (error instanceof StashError && error.code === "catalog-unavailable") return finish("catalog-unavailable");
       throw error;
     }
-    const snapshot = await loadSnapshot(this.#configuration, this.#cacheDir, this.#now);
+    const snapshot = await withNotes(await loadSnapshot(this.#configuration, this.#cacheDir, this.#now), this.#configuration.managedRoot);
     result.diagnostics.snapshotAt = snapshot.generatedAt;
     const exactName = request.kind === "exact" ? literal(request.name) : "";
     const exactCatalog = exactName.includes(":") ? exactName.split(":")[0] : void 0;
@@ -9651,10 +9679,12 @@ var StashCatalogImplementation = class {
     const examples = (await readExamples(root)).examples;
     const entry = Object.hasOwn(examples, request.ref) ? examples[request.ref] : void 0;
     if (!root || !entry) return { ...base, status: "no-example" };
+    const located = entry.treeHash ? await this.read({ ref: request.ref, representation: "local-path" }) : void 0;
+    const treeChanged = located?.localPath !== void 0 && await skillTreeHash(located.localPath) !== entry.treeHash;
     const header = {
       ...base,
       kind: kindOf(entry.assets.map((asset) => asset.role)),
-      ...entry.skillHash !== skill.contentHash ? { stale: true } : {},
+      ...entry.skillHash !== skill.contentHash || treeChanged ? { stale: true } : {},
       ...entry.request ? { request: entry.request } : {},
       ...entry.source ? { source: entry.source } : {}
     };
@@ -9715,10 +9745,19 @@ var StashCatalogImplementation = class {
       }
     }
     const projected = await projectManagedCopies(indexes, this.#configuration.managedRoot);
-    const classified = classifyIndexes(projected.indexes, await readClassifications(this.#configuration.managedRoot));
-    await readExamples(this.#configuration.managedRoot).catch((error) => {
+    const notes = await readClassifications(this.#configuration.managedRoot);
+    const classified = classifyIndexes(projected.indexes, notes);
+    const examples = await readExamples(this.#configuration.managedRoot).catch((error) => {
       classified.warnings.push({ code: "examples-unreadable", message: error instanceof Error ? error.message : String(error) });
+      return void 0;
     });
+    if (!request.catalogIds?.length && !failed) {
+      const known = new Set(indexes.flatMap((index) => index.records.map((record) => record.ref)));
+      const orphaned = [.../* @__PURE__ */ new Set([...Object.keys(notes.skills), ...Object.keys(examples?.examples ?? {})])].filter((ref) => !known.has(ref)).sort();
+      for (const ref of orphaned) {
+        classified.warnings.push({ code: "orphaned-notes", ref, message: `Notes for "${ref}" have no matching skill; it was moved or removed. Use example remove, or re-classify the skill at its new ref.` });
+      }
+    }
     const records = classified.indexes.flatMap((index) => index.records).filter((record) => record.trust !== "quarantined");
     for (const result of results) result.warnings = classified.indexes.find((index) => index.catalogId === result.catalogId)?.warnings ?? result.warnings;
     return {
@@ -11026,12 +11065,28 @@ var StashLifecycleImplementation = class {
       await this.#releaseLock(lockPath, owner);
     }
   }
+  /**
+   * Local notes (classification, keywords, examples) are merged at read time,
+   * so writing one takes the same exclusive lock but leaves the snapshot
+   * revision alone: the next list needs no rescan.
+   */
+  async #withNotesLock(operation) {
+    await this.#ensureLayout();
+    const lockPath = path12.join(this.#metadataRoot(), "lifecycle.lock");
+    const owner = await this.#acquireLock(lockPath);
+    try {
+      await this.#assertManagedLayout();
+      return await operation();
+    } finally {
+      await this.#releaseLock(lockPath, owner);
+    }
+  }
   async classify(request) {
     validateClassification(request);
     if (!/^[a-z0-9][a-z0-9._-]*:.+$/u.test(request.ref)) {
       throw new StashError("invalid-argument", "classify requires an exact catalog ref.", 2);
     }
-    return this.#withLock(async () => {
+    return this.#withNotesLock(async () => {
       const catalog = await createStashCatalog({ ...this.#options, managedRoot: this.#managedRoot });
       const selected = await catalog.read({ ref: request.ref, expectedHash: request.contentHash });
       if (selected.status !== "ok") {
@@ -11093,7 +11148,7 @@ var StashLifecycleImplementation = class {
     if (isDeepStrictEqual(plan(current.keywords ?? []), current.keywords ?? [])) {
       return result(alreadyFindable.length ? "already-findable" : "unchanged", current.keywords ?? []);
     }
-    return this.#withLock(async () => {
+    return this.#withNotesLock(async () => {
       const lockedCatalog = await createStashCatalog({ ...this.#options, managedRoot: this.#managedRoot });
       const selected2 = await lockedCatalog.read({ ref: request.ref, expectedHash: request.contentHash });
       if (selected2.status !== "ok") {
@@ -11130,20 +11185,22 @@ var StashLifecycleImplementation = class {
     validateLine(request.source, "Source", MAX_SOURCE_LENGTH);
     const current = async () => {
       const catalog = await createStashCatalog({ ...this.#options, managedRoot: this.#managedRoot });
-      const selected = await catalog.read({ ref: request.ref, expectedHash: request.contentHash });
+      const selected = await catalog.read({ ref: request.ref, expectedHash: request.contentHash, representation: "local-path" });
       if (selected.status !== "ok") throw new StashError(selected.status, "An example requires the current, readable SKILL.md content hash.", 3);
+      return selected.localPath && await skillTreeHash(selected.localPath);
     };
     await current();
     const loaded = await Promise.all(named.map(([role, file]) => loadAsset(role, file)));
     await readExamples(this.#managedRoot);
     await safeAssetsDirectory(this.#managedRoot);
-    return this.#withLock(async () => {
-      await current();
+    return this.#withNotesLock(async () => {
+      const treeHash2 = await current();
       const assets = [];
       for (const item of loaded) assets.push(await saveAsset(this.#managedRoot, item));
       const data = await readExamples(this.#managedRoot);
       data.examples[request.ref] = {
         skillHash: request.contentHash,
+        ...treeHash2 ? { treeHash: treeHash2 } : {},
         ...request.request ? { request: request.request } : {},
         ...request.source ? { source: request.source } : {},
         assets
@@ -11156,7 +11213,7 @@ var StashLifecycleImplementation = class {
   async removeExample(request) {
     if (!Object.hasOwn((await readExamples(this.#managedRoot)).examples, request.ref)) return { status: "unchanged", ref: request.ref };
     await safeAssetsDirectory(this.#managedRoot);
-    return this.#withLock(async () => {
+    return this.#withNotesLock(async () => {
       const data = await readExamples(this.#managedRoot);
       if (!Object.hasOwn(data.examples, request.ref)) return { status: "unchanged", ref: request.ref };
       delete data.examples[request.ref];
