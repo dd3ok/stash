@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- On Windows, a contended lifecycle lock (EPERM, EACCES or EBUSY on the
+  publishing rename, or a lock released while its owner is read) retries once
+  and then reports `lifecycle-busy` (exit 4) instead of an unexpected error.
 - Add `keyword` to store user-confirmed search phrases on a classified skill
   (one line, 1–40 characters, at most 8). Phrases the current metadata already
   finds are reported and not stored; `--text` searches stored phrases, compact

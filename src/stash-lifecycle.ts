@@ -331,6 +331,15 @@ async function pathType(
   }
 }
 
+const LOCK_CONTENTION_CODES = new Set(["EPERM", "EACCES", "EBUSY"]);
+
+function isLockContention(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    LOCK_CONTENTION_CODES.has(String((error as NodeJS.ErrnoException).code))
+  );
+}
+
 function samePath(left: string, right: string): boolean {
   return pathIdentity(left) === pathIdentity(right);
 }
@@ -1487,6 +1496,20 @@ class StashLifecycleImplementation implements StashLifecycle {
     return owner;
   }
 
+  // The holder may release the lock while we read it; that is not corruption.
+  async #readHeldLockOwner(
+    lockPath: string,
+  ): Promise<LifecycleLockOwner | undefined> {
+    try {
+      return await this.#readLockOwner(lockPath);
+    } catch (error) {
+      if ((await pathType(lockPath)) === "missing") {
+        return undefined;
+      }
+      throw error;
+    }
+  }
+
   #ownerState(owner: LifecycleLockOwner): "alive" | "dead" | "unknown" {
     try {
       process.kill(owner.pid, 0);
@@ -1519,7 +1542,12 @@ class StashLifecycleImplementation implements StashLifecycle {
         await rename(temporaryPath, lockPath);
         return true;
       } catch (error) {
-        if ((await pathType(lockPath)) === "directory") {
+        // Windows refuses a rename onto a held or mid-release lock with a
+        // contention code, and the holder may be gone by the time we look.
+        if (
+          (await pathType(lockPath)) === "directory" ||
+          isLockContention(error)
+        ) {
           return false;
         }
         throw error;
@@ -1596,7 +1624,10 @@ class StashLifecycleImplementation implements StashLifecycle {
       if (await this.#publishLock(lockPath, owner)) {
         return owner;
       }
-      const existing = await this.#readLockOwner(lockPath);
+      const existing = await this.#readHeldLockOwner(lockPath);
+      if (existing === undefined) {
+        continue; // Released since the failed publish: try again.
+      }
       if (this.#ownerState(existing) !== "dead") {
         throw new StashError(
           "lifecycle-busy",
