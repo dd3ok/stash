@@ -16,12 +16,15 @@ interface ParsedArguments {
   command?: string;
   positionals: string[];
   flags: Map<string, string[]>;
+  /** Flags given without a value (recorded as "true"). */
+  bare: Set<string>;
 }
 
 function parseArguments(argv: string[]): ParsedArguments {
   const [command, ...rest] = argv;
   const positionals: string[] = [];
   const flags = new Map<string, string[]>();
+  const bare = new Set<string>();
   for (let index = 0; index < rest.length; index += 1) {
     const current = rest[index];
     if (!current) {
@@ -31,9 +34,11 @@ function parseArguments(argv: string[]): ParsedArguments {
       positionals.push(current);
       continue;
     }
-    const [rawName, inlineValue] = current.slice(2).split("=", 2);
-    const name = rawName ?? "";
-    let value = inlineValue;
+    // Split at the first "=" only, so a value may itself contain "=".
+    const body = current.slice(2);
+    const equals = body.indexOf("=");
+    const name = equals < 0 ? body : body.slice(0, equals);
+    let value = equals < 0 ? undefined : body.slice(equals + 1);
     if (
       value === undefined &&
       rest[index + 1] !== undefined &&
@@ -43,10 +48,11 @@ function parseArguments(argv: string[]): ParsedArguments {
       index += 1;
     }
     const values = flags.get(name) ?? [];
+    if (value === undefined) bare.add(name);
     values.push(value ?? "true");
     flags.set(name, values);
   }
-  return { ...(command ? { command } : {}), positionals, flags };
+  return { ...(command ? { command } : {}), positionals, flags, bare };
 }
 
 function flag(args: ParsedArguments, name: string): string | undefined {
@@ -225,6 +231,7 @@ function listJson(result: ResolveResult, view: ListView): unknown {
               ref: match.ref,
               description: match.description,
               ...(match.group ? { group: match.group } : {}),
+              ...(match.example ? { example: match.example } : {}),
               source: { label: sourceDisplayName(match.source) },
             })),
           }),
@@ -264,7 +271,8 @@ function printList(result: ResolveResult, view: ListView): void {
       currentScope = scope;
       process.stdout.write(`\n${scope}\n`);
     }
-    process.stdout.write(`- ${match.name}${view === "compact" ? ` [${match.ref}] — ${match.description}` : ""}\n`);
+    const example = match.example ? ` (example: ${match.example.kind} ${match.example.format})` : "";
+    process.stdout.write(`- ${match.name}${view === "compact" ? ` [${match.ref}] — ${match.description}${example}` : ""}\n`);
   }
   if (result.page.nextCursor) process.stdout.write(`\nnext_cursor: ${result.page.nextCursor}\n`);
   process.stdout.write("\nTip: filter with --source <owner/repo> or --group <category>; use exact/read for full details.\n");
@@ -308,11 +316,14 @@ Read:
   stash read <ref> [--resource <path>] [--expected-hash <sha256:...>] [--format content|path|json]
   stash refresh [--json]
   stash doctor [--catalog <id>] [--json]
+  stash example show <ref> [--json]
 
 Manage:
   stash install <local-skill-dir> [--source-url <url>] [--revision <sha>] [--repository-path <path>] [--tracking-ref <ref>] [--json]
   stash classify <ref> --expected-hash <sha256:...> --group <category> --purpose <one-line purpose> [--json]
   stash keyword <ref> --expected-hash <sha256:...> [--add <phrase>]... [--remove <phrase>]... [--json]
+  stash example set <ref> --expected-hash <sha256:...> (--before <file> --after <file> | --result <file> | --reference <file>) [--request <one line>] [--source <one line>] [--json]
+  stash example remove <ref> [--json]
   stash update <local-skill-dir> --expected-tree-hash <sha256:...> [--expected-revision <sha>] [--source-url <url>] [--revision <sha>] [--repository-path <path>] [--tracking-ref <ref>] [--json]
   stash archive <standalone-skill-dir|name> --host <host> [--scope user] [--source-url <url>] [--revision <sha>] [--repository-path <path>] [--tracking-ref <ref>] [--json]
   stash activate <name> --host <host> [--scope user] [--json]
@@ -328,7 +339,8 @@ Options:
 List defaults to compact cards, 50 per page; pagination never caps the total.
 --text keeps skills containing every term; "quoted phrase" keeps words adjacent. Not semantic search.
 Summary gives complete category counts and the source package count; sources lists the packages.
-Compact cards carry name, ref, purpose, category and source label; use exact for URLs and hashes.
+Compact cards carry name, ref, purpose, category, source label and, when one exists, the example kind and format.
+Example show previews a stored example (images as verified paths, text inline); it never loads or runs the skill.
 Refresh after editing registered folders outside Stash; lifecycle writes invalidate the cache.
 Classification changes only Stash metadata, never skill content or activation.
 No network, secondary LLM, relevance scoring or automatic activation.
@@ -362,6 +374,7 @@ async function main(): Promise<void> {
     refresh: [], doctor: ["catalog"],
     classify: ["expected-hash", "group", "purpose"],
     keyword: ["expected-hash", "add", "remove"],
+    example: ["expected-hash", "before", "after", "result", "reference", "request", "source"],
   };
   if (readFlags[args.command]) rejectUnknownFlags(args, new Set([...common, ...readFlags[args.command]!]));
   if (["list", "refresh", "doctor"].includes(args.command) && args.positionals.length) {
@@ -516,6 +529,46 @@ async function main(): Promise<void> {
         process.stdout.write(`${ref}: ${result.status}; keywords: ${result.keywords.join(", ") || "(none)"}\n`);
         if (result.alreadyFindable) process.stdout.write(`already findable, not stored: ${result.alreadyFindable.join(", ")}\n`);
       }
+      return;
+    }
+    case "example": {
+      const [action, ...rest] = args.positionals;
+      const ref = rest.join(" ").trim();
+      const writeFlags = ["expected-hash", "before", "after", "result", "reference", "request", "source"];
+      if (!ref || !["show", "set", "remove"].includes(action ?? "") ||
+          (action !== "set" && writeFlags.some(name => args.flags.has(name))) ||
+          writeFlags.some(name => args.bare.has(name) || (args.flags.get(name)?.length ?? 0) > 1)) {
+        throw new StashError("invalid-argument", "Use example show <ref>, example set <ref> ..., or example remove <ref>; each set option takes one value, once.", 2);
+      }
+      if (action === "show") {
+        const result = await catalog.example({ ref });
+        if (json) printJson(result);
+        else {
+          process.stdout.write(`${ref}: ${result.status}${result.kind ? ` (${result.kind})` : ""}${result.stale ? " — from an earlier version of this skill" : ""}\n`);
+          if (result.request) process.stdout.write(`request: ${result.request}\n`);
+          if (result.source) process.stdout.write(`source: ${result.source}\n`);
+          for (const asset of result.assets ?? []) {
+            // Text is data: neutralize control characters before it reaches a terminal.
+            const text = (asset.text ?? "").replace(/[\p{Cc}‪-‮⁦-⁩]/gu, character => character === "\n" || character === "\t" ? character : "�");
+            process.stdout.write(`${asset.role}: ${asset.localPath ?? `\n--- text ---\n${text}\n--- end ---`}\n`);
+          }
+        }
+        return;
+      }
+      const lifecycle = await createStashLifecycle(createOptions(args));
+      if (action === "remove") {
+        const result = await lifecycle.removeExample({ ref });
+        json ? printJson(result) : process.stdout.write(`${ref}: ${result.status}\n`);
+        return;
+      }
+      const optional = (name: string) => flag(args, name) !== undefined ? { [name]: flag(args, name)! } : {};
+      const result = await lifecycle.setExample({
+        ref,
+        contentHash: flag(args, "expected-hash") ?? "",
+        ...optional("before"), ...optional("after"), ...optional("result"), ...optional("reference"),
+        ...optional("request"), ...optional("source"),
+      });
+      json ? printJson(result) : process.stdout.write(`${ref}: ${result.status} (${result.kind})\n`);
       return;
     }
     case "install": {

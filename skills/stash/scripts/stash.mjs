@@ -36,9 +36,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/identity.js
+// node_modules/yaml/dist/nodes/identity.js
 var require_identity = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/identity.js"(exports) {
+  "node_modules/yaml/dist/nodes/identity.js"(exports) {
     "use strict";
     var ALIAS = /* @__PURE__ */ Symbol.for("yaml.alias");
     var DOC = /* @__PURE__ */ Symbol.for("yaml.document");
@@ -93,9 +93,9 @@ var require_identity = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/visit.js
+// node_modules/yaml/dist/visit.js
 var require_visit = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/visit.js"(exports) {
+  "node_modules/yaml/dist/visit.js"(exports) {
     "use strict";
     var identity = require_identity();
     var BREAK = /* @__PURE__ */ Symbol("break visit");
@@ -113,17 +113,17 @@ var require_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    function visit_(key, node, visitor, path12) {
-      const ctrl = callVisitor(key, node, visitor, path12);
+    function visit_(key, node, visitor, path13) {
+      const ctrl = callVisitor(key, node, visitor, path13);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path12, ctrl);
-        return visit_(key, ctrl, visitor, path12);
+        replaceNode(key, path13, ctrl);
+        return visit_(key, ctrl, visitor, path13);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path12 = Object.freeze(path12.concat(node));
+          path13 = Object.freeze(path13.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = visit_(i, node.items[i], visitor, path12);
+            const ci = visit_(i, node.items[i], visitor, path13);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -134,13 +134,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path12 = Object.freeze(path12.concat(node));
-          const ck = visit_("key", node.key, visitor, path12);
+          path13 = Object.freeze(path13.concat(node));
+          const ck = visit_("key", node.key, visitor, path13);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = visit_("value", node.value, visitor, path12);
+          const cv = visit_("value", node.value, visitor, path13);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -161,17 +161,17 @@ var require_visit = __commonJS({
     visitAsync.BREAK = BREAK;
     visitAsync.SKIP = SKIP;
     visitAsync.REMOVE = REMOVE;
-    async function visitAsync_(key, node, visitor, path12) {
-      const ctrl = await callVisitor(key, node, visitor, path12);
+    async function visitAsync_(key, node, visitor, path13) {
+      const ctrl = await callVisitor(key, node, visitor, path13);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
-        replaceNode(key, path12, ctrl);
-        return visitAsync_(key, ctrl, visitor, path12);
+        replaceNode(key, path13, ctrl);
+        return visitAsync_(key, ctrl, visitor, path13);
       }
       if (typeof ctrl !== "symbol") {
         if (identity.isCollection(node)) {
-          path12 = Object.freeze(path12.concat(node));
+          path13 = Object.freeze(path13.concat(node));
           for (let i = 0; i < node.items.length; ++i) {
-            const ci = await visitAsync_(i, node.items[i], visitor, path12);
+            const ci = await visitAsync_(i, node.items[i], visitor, path13);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -182,13 +182,13 @@ var require_visit = __commonJS({
             }
           }
         } else if (identity.isPair(node)) {
-          path12 = Object.freeze(path12.concat(node));
-          const ck = await visitAsync_("key", node.key, visitor, path12);
+          path13 = Object.freeze(path13.concat(node));
+          const ck = await visitAsync_("key", node.key, visitor, path13);
           if (ck === BREAK)
             return BREAK;
           else if (ck === REMOVE)
             node.key = null;
-          const cv = await visitAsync_("value", node.value, visitor, path12);
+          const cv = await visitAsync_("value", node.value, visitor, path13);
           if (cv === BREAK)
             return BREAK;
           else if (cv === REMOVE)
@@ -215,23 +215,23 @@ var require_visit = __commonJS({
       }
       return visitor;
     }
-    function callVisitor(key, node, visitor, path12) {
+    function callVisitor(key, node, visitor, path13) {
       if (typeof visitor === "function")
-        return visitor(key, node, path12);
+        return visitor(key, node, path13);
       if (identity.isMap(node))
-        return visitor.Map?.(key, node, path12);
+        return visitor.Map?.(key, node, path13);
       if (identity.isSeq(node))
-        return visitor.Seq?.(key, node, path12);
+        return visitor.Seq?.(key, node, path13);
       if (identity.isPair(node))
-        return visitor.Pair?.(key, node, path12);
+        return visitor.Pair?.(key, node, path13);
       if (identity.isScalar(node))
-        return visitor.Scalar?.(key, node, path12);
+        return visitor.Scalar?.(key, node, path13);
       if (identity.isAlias(node))
-        return visitor.Alias?.(key, node, path12);
+        return visitor.Alias?.(key, node, path13);
       return void 0;
     }
-    function replaceNode(key, path12, node) {
-      const parent = path12[path12.length - 1];
+    function replaceNode(key, path13, node) {
+      const parent = path13[path13.length - 1];
       if (identity.isCollection(parent)) {
         parent.items[key] = node;
       } else if (identity.isPair(parent)) {
@@ -251,9 +251,9 @@ var require_visit = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/doc/directives.js
+// node_modules/yaml/dist/doc/directives.js
 var require_directives = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/doc/directives.js"(exports) {
+  "node_modules/yaml/dist/doc/directives.js"(exports) {
     "use strict";
     var identity = require_identity();
     var visit = require_visit();
@@ -422,9 +422,9 @@ var require_directives = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/doc/anchors.js
+// node_modules/yaml/dist/doc/anchors.js
 var require_anchors = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/doc/anchors.js"(exports) {
+  "node_modules/yaml/dist/doc/anchors.js"(exports) {
     "use strict";
     var identity = require_identity();
     var visit = require_visit();
@@ -492,9 +492,9 @@ var require_anchors = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/doc/applyReviver.js
+// node_modules/yaml/dist/doc/applyReviver.js
 var require_applyReviver = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/doc/applyReviver.js"(exports) {
+  "node_modules/yaml/dist/doc/applyReviver.js"(exports) {
     "use strict";
     function applyReviver(reviver, obj, key, val) {
       if (val && typeof val === "object") {
@@ -542,9 +542,9 @@ var require_applyReviver = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/toJS.js
+// node_modules/yaml/dist/nodes/toJS.js
 var require_toJS = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/toJS.js"(exports) {
+  "node_modules/yaml/dist/nodes/toJS.js"(exports) {
     "use strict";
     var identity = require_identity();
     function toJS(value, arg, ctx) {
@@ -572,9 +572,9 @@ var require_toJS = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/Node.js
+// node_modules/yaml/dist/nodes/Node.js
 var require_Node = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/Node.js"(exports) {
+  "node_modules/yaml/dist/nodes/Node.js"(exports) {
     "use strict";
     var applyReviver = require_applyReviver();
     var identity = require_identity();
@@ -613,9 +613,9 @@ var require_Node = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/Alias.js
+// node_modules/yaml/dist/nodes/Alias.js
 var require_Alias = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/Alias.js"(exports) {
+  "node_modules/yaml/dist/nodes/Alias.js"(exports) {
     "use strict";
     var anchors = require_anchors();
     var visit = require_visit();
@@ -731,9 +731,9 @@ var require_Alias = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/Scalar.js
+// node_modules/yaml/dist/nodes/Scalar.js
 var require_Scalar = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/Scalar.js"(exports) {
+  "node_modules/yaml/dist/nodes/Scalar.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Node = require_Node();
@@ -761,9 +761,9 @@ var require_Scalar = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/doc/createNode.js
+// node_modules/yaml/dist/doc/createNode.js
 var require_createNode = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/doc/createNode.js"(exports) {
+  "node_modules/yaml/dist/doc/createNode.js"(exports) {
     "use strict";
     var Alias = require_Alias();
     var identity = require_identity();
@@ -836,17 +836,17 @@ var require_createNode = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/Collection.js
+// node_modules/yaml/dist/nodes/Collection.js
 var require_Collection = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/Collection.js"(exports) {
+  "node_modules/yaml/dist/nodes/Collection.js"(exports) {
     "use strict";
     var createNode = require_createNode();
     var identity = require_identity();
     var Node = require_Node();
-    function collectionFromPath(schema, path12, value) {
+    function collectionFromPath(schema, path13, value) {
       let v = value;
-      for (let i = path12.length - 1; i >= 0; --i) {
-        const k = path12[i];
+      for (let i = path13.length - 1; i >= 0; --i) {
+        const k = path13[i];
         if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
           const a = [];
           a[k] = v;
@@ -865,7 +865,7 @@ var require_Collection = __commonJS({
         sourceObjects: /* @__PURE__ */ new Map()
       });
     }
-    var isEmptyPath = (path12) => path12 == null || typeof path12 === "object" && !!path12[Symbol.iterator]().next().done;
+    var isEmptyPath = (path13) => path13 == null || typeof path13 === "object" && !!path13[Symbol.iterator]().next().done;
     var Collection = class extends Node.NodeBase {
       constructor(type, schema) {
         super(type);
@@ -895,11 +895,11 @@ var require_Collection = __commonJS({
        * be a Pair instance or a `{ key, value }` object, which may not have a key
        * that already exists in the map.
        */
-      addIn(path12, value) {
-        if (isEmptyPath(path12))
+      addIn(path13, value) {
+        if (isEmptyPath(path13))
           this.add(value);
         else {
-          const [key, ...rest] = path12;
+          const [key, ...rest] = path13;
           const node = this.get(key, true);
           if (identity.isCollection(node))
             node.addIn(rest, value);
@@ -913,8 +913,8 @@ var require_Collection = __commonJS({
        * Removes a value from the collection.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path12) {
-        const [key, ...rest] = path12;
+      deleteIn(path13) {
+        const [key, ...rest] = path13;
         if (rest.length === 0)
           return this.delete(key);
         const node = this.get(key, true);
@@ -928,8 +928,8 @@ var require_Collection = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path12, keepScalar) {
-        const [key, ...rest] = path12;
+      getIn(path13, keepScalar) {
+        const [key, ...rest] = path13;
         const node = this.get(key, true);
         if (rest.length === 0)
           return !keepScalar && identity.isScalar(node) ? node.value : node;
@@ -947,8 +947,8 @@ var require_Collection = __commonJS({
       /**
        * Checks if the collection includes a value with the key `key`.
        */
-      hasIn(path12) {
-        const [key, ...rest] = path12;
+      hasIn(path13) {
+        const [key, ...rest] = path13;
         if (rest.length === 0)
           return this.has(key);
         const node = this.get(key, true);
@@ -958,8 +958,8 @@ var require_Collection = __commonJS({
        * Sets a value in this collection. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path12, value) {
-        const [key, ...rest] = path12;
+      setIn(path13, value) {
+        const [key, ...rest] = path13;
         if (rest.length === 0) {
           this.set(key, value);
         } else {
@@ -979,9 +979,9 @@ var require_Collection = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/stringify/stringifyComment.js
+// node_modules/yaml/dist/stringify/stringifyComment.js
 var require_stringifyComment = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/stringify/stringifyComment.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyComment.js"(exports) {
     "use strict";
     var stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, "#");
     function indentComment(comment, indent) {
@@ -996,9 +996,9 @@ var require_stringifyComment = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/stringify/foldFlowLines.js
+// node_modules/yaml/dist/stringify/foldFlowLines.js
 var require_foldFlowLines = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/stringify/foldFlowLines.js"(exports) {
+  "node_modules/yaml/dist/stringify/foldFlowLines.js"(exports) {
     "use strict";
     var FOLD_FLOW = "flow";
     var FOLD_BLOCK = "block";
@@ -1132,9 +1132,9 @@ ${indent}${text.slice(fold + 1, end2)}`;
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/stringify/stringifyString.js
+// node_modules/yaml/dist/stringify/stringifyString.js
 var require_stringifyString = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/stringify/stringifyString.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyString.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var foldFlowLines = require_foldFlowLines();
@@ -1415,9 +1415,9 @@ ${indent}`);
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/stringify/stringify.js
+// node_modules/yaml/dist/stringify/stringify.js
 var require_stringify = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/stringify/stringify.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringify.js"(exports) {
     "use strict";
     var anchors = require_anchors();
     var identity = require_identity();
@@ -1539,9 +1539,9 @@ ${ctx.indent}${str}`;
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/stringify/stringifyPair.js
+// node_modules/yaml/dist/stringify/stringifyPair.js
 var require_stringifyPair = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/stringify/stringifyPair.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyPair.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -1672,9 +1672,9 @@ ${ctx.indent}`;
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/log.js
+// node_modules/yaml/dist/log.js
 var require_log = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/log.js"(exports) {
+  "node_modules/yaml/dist/log.js"(exports) {
     "use strict";
     var node_process = __require("process");
     function debug(logLevel, ...messages) {
@@ -1694,9 +1694,9 @@ var require_log = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/merge.js
+// node_modules/yaml/dist/schema/yaml-1.1/merge.js
 var require_merge = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/merge.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/merge.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -1754,9 +1754,9 @@ var require_merge = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/addPairToJSMap.js
+// node_modules/yaml/dist/nodes/addPairToJSMap.js
 var require_addPairToJSMap = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/addPairToJSMap.js"(exports) {
+  "node_modules/yaml/dist/nodes/addPairToJSMap.js"(exports) {
     "use strict";
     var log = require_log();
     var merge = require_merge();
@@ -1818,9 +1818,9 @@ var require_addPairToJSMap = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/Pair.js
+// node_modules/yaml/dist/nodes/Pair.js
 var require_Pair = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/Pair.js"(exports) {
+  "node_modules/yaml/dist/nodes/Pair.js"(exports) {
     "use strict";
     var createNode = require_createNode();
     var stringifyPair = require_stringifyPair();
@@ -1858,9 +1858,9 @@ var require_Pair = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/stringify/stringifyCollection.js
+// node_modules/yaml/dist/stringify/stringifyCollection.js
 var require_stringifyCollection = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/stringify/stringifyCollection.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyCollection.js"(exports) {
     "use strict";
     var identity = require_identity();
     var stringify = require_stringify();
@@ -2009,9 +2009,9 @@ ${indent}${end}`;
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/YAMLMap.js
+// node_modules/yaml/dist/nodes/YAMLMap.js
 var require_YAMLMap = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/YAMLMap.js"(exports) {
+  "node_modules/yaml/dist/nodes/YAMLMap.js"(exports) {
     "use strict";
     var stringifyCollection = require_stringifyCollection();
     var addPairToJSMap = require_addPairToJSMap();
@@ -2153,9 +2153,9 @@ var require_YAMLMap = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/common/map.js
+// node_modules/yaml/dist/schema/common/map.js
 var require_map = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/common/map.js"(exports) {
+  "node_modules/yaml/dist/schema/common/map.js"(exports) {
     "use strict";
     var identity = require_identity();
     var YAMLMap = require_YAMLMap();
@@ -2175,9 +2175,9 @@ var require_map = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/YAMLSeq.js
+// node_modules/yaml/dist/nodes/YAMLSeq.js
 var require_YAMLSeq = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/nodes/YAMLSeq.js"(exports) {
+  "node_modules/yaml/dist/nodes/YAMLSeq.js"(exports) {
     "use strict";
     var createNode = require_createNode();
     var stringifyCollection = require_stringifyCollection();
@@ -2291,9 +2291,9 @@ var require_YAMLSeq = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/common/seq.js
+// node_modules/yaml/dist/schema/common/seq.js
 var require_seq = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/common/seq.js"(exports) {
+  "node_modules/yaml/dist/schema/common/seq.js"(exports) {
     "use strict";
     var identity = require_identity();
     var YAMLSeq = require_YAMLSeq();
@@ -2313,9 +2313,9 @@ var require_seq = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/common/string.js
+// node_modules/yaml/dist/schema/common/string.js
 var require_string = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/common/string.js"(exports) {
+  "node_modules/yaml/dist/schema/common/string.js"(exports) {
     "use strict";
     var stringifyString = require_stringifyString();
     var string = {
@@ -2332,9 +2332,9 @@ var require_string = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/common/null.js
+// node_modules/yaml/dist/schema/common/null.js
 var require_null = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/common/null.js"(exports) {
+  "node_modules/yaml/dist/schema/common/null.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var nullTag = {
@@ -2350,9 +2350,9 @@ var require_null = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/core/bool.js
+// node_modules/yaml/dist/schema/core/bool.js
 var require_bool = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/core/bool.js"(exports) {
+  "node_modules/yaml/dist/schema/core/bool.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var boolTag = {
@@ -2374,9 +2374,9 @@ var require_bool = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/stringify/stringifyNumber.js
+// node_modules/yaml/dist/stringify/stringifyNumber.js
 var require_stringifyNumber = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/stringify/stringifyNumber.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyNumber.js"(exports) {
     "use strict";
     function stringifyNumber({ format, minFractionDigits, tag, value }) {
       if (typeof value === "bigint")
@@ -2401,9 +2401,9 @@ var require_stringifyNumber = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/core/float.js
+// node_modules/yaml/dist/schema/core/float.js
 var require_float = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/core/float.js"(exports) {
+  "node_modules/yaml/dist/schema/core/float.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
@@ -2447,9 +2447,9 @@ var require_float = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/core/int.js
+// node_modules/yaml/dist/schema/core/int.js
 var require_int = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/core/int.js"(exports) {
+  "node_modules/yaml/dist/schema/core/int.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -2492,9 +2492,9 @@ var require_int = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/core/schema.js
+// node_modules/yaml/dist/schema/core/schema.js
 var require_schema = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/core/schema.js"(exports) {
+  "node_modules/yaml/dist/schema/core/schema.js"(exports) {
     "use strict";
     var map = require_map();
     var _null = require_null();
@@ -2520,9 +2520,9 @@ var require_schema = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/json/schema.js
+// node_modules/yaml/dist/schema/json/schema.js
 var require_schema2 = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/json/schema.js"(exports) {
+  "node_modules/yaml/dist/schema/json/schema.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var map = require_map();
@@ -2587,9 +2587,9 @@ var require_schema2 = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/binary.js
+// node_modules/yaml/dist/schema/yaml-1.1/binary.js
 var require_binary = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/binary.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/binary.js"(exports) {
     "use strict";
     var node_buffer = __require("buffer");
     var Scalar = require_Scalar();
@@ -2653,9 +2653,9 @@ var require_binary = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/pairs.js
+// node_modules/yaml/dist/schema/yaml-1.1/pairs.js
 var require_pairs = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/pairs.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/pairs.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -2731,9 +2731,9 @@ ${cn.comment}` : item.comment;
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/omap.js
+// node_modules/yaml/dist/schema/yaml-1.1/omap.js
 var require_omap = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/omap.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/omap.js"(exports) {
     "use strict";
     var identity = require_identity();
     var toJS = require_toJS();
@@ -2809,9 +2809,9 @@ var require_omap = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/bool.js
+// node_modules/yaml/dist/schema/yaml-1.1/bool.js
 var require_bool2 = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/bool.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/bool.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     function boolStringify({ value, source }, ctx) {
@@ -2841,9 +2841,9 @@ var require_bool2 = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/float.js
+// node_modules/yaml/dist/schema/yaml-1.1/float.js
 var require_float2 = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/float.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/float.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
@@ -2890,9 +2890,9 @@ var require_float2 = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/int.js
+// node_modules/yaml/dist/schema/yaml-1.1/int.js
 var require_int2 = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/int.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/int.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -2969,9 +2969,9 @@ var require_int2 = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/set.js
+// node_modules/yaml/dist/schema/yaml-1.1/set.js
 var require_set = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/set.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/set.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -3058,9 +3058,9 @@ var require_set = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js
+// node_modules/yaml/dist/schema/yaml-1.1/timestamp.js
 var require_timestamp = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/timestamp.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/timestamp.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     function parseSexagesimal(str, asBigInt) {
@@ -3146,9 +3146,9 @@ var require_timestamp = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/schema.js
+// node_modules/yaml/dist/schema/yaml-1.1/schema.js
 var require_schema3 = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/yaml-1.1/schema.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/schema.js"(exports) {
     "use strict";
     var map = require_map();
     var _null = require_null();
@@ -3190,9 +3190,9 @@ var require_schema3 = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/tags.js
+// node_modules/yaml/dist/schema/tags.js
 var require_tags = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/tags.js"(exports) {
+  "node_modules/yaml/dist/schema/tags.js"(exports) {
     "use strict";
     var map = require_map();
     var _null = require_null();
@@ -3284,9 +3284,9 @@ var require_tags = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/Schema.js
+// node_modules/yaml/dist/schema/Schema.js
 var require_Schema = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/schema/Schema.js"(exports) {
+  "node_modules/yaml/dist/schema/Schema.js"(exports) {
     "use strict";
     var identity = require_identity();
     var map = require_map();
@@ -3316,9 +3316,9 @@ var require_Schema = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/stringify/stringifyDocument.js
+// node_modules/yaml/dist/stringify/stringifyDocument.js
 var require_stringifyDocument = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/stringify/stringifyDocument.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyDocument.js"(exports) {
     "use strict";
     var identity = require_identity();
     var stringify = require_stringify();
@@ -3396,9 +3396,9 @@ var require_stringifyDocument = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/doc/Document.js
+// node_modules/yaml/dist/doc/Document.js
 var require_Document = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/doc/Document.js"(exports) {
+  "node_modules/yaml/dist/doc/Document.js"(exports) {
     "use strict";
     var Alias = require_Alias();
     var Collection = require_Collection();
@@ -3474,9 +3474,9 @@ var require_Document = __commonJS({
           this.contents.add(value);
       }
       /** Adds a value to the document. */
-      addIn(path12, value) {
+      addIn(path13, value) {
         if (assertCollection(this.contents))
-          this.contents.addIn(path12, value);
+          this.contents.addIn(path13, value);
       }
       /**
        * Create a new `Alias` node, ensuring that the target `node` has the required anchor.
@@ -3551,14 +3551,14 @@ var require_Document = __commonJS({
        * Removes a value from the document.
        * @returns `true` if the item was found and removed.
        */
-      deleteIn(path12) {
-        if (Collection.isEmptyPath(path12)) {
+      deleteIn(path13) {
+        if (Collection.isEmptyPath(path13)) {
           if (this.contents == null)
             return false;
           this.contents = null;
           return true;
         }
-        return assertCollection(this.contents) ? this.contents.deleteIn(path12) : false;
+        return assertCollection(this.contents) ? this.contents.deleteIn(path13) : false;
       }
       /**
        * Returns item at `key`, or `undefined` if not found. By default unwraps
@@ -3573,10 +3573,10 @@ var require_Document = __commonJS({
        * scalar values from their surrounding node; to disable set `keepScalar` to
        * `true` (collections are always returned intact).
        */
-      getIn(path12, keepScalar) {
-        if (Collection.isEmptyPath(path12))
+      getIn(path13, keepScalar) {
+        if (Collection.isEmptyPath(path13))
           return !keepScalar && identity.isScalar(this.contents) ? this.contents.value : this.contents;
-        return identity.isCollection(this.contents) ? this.contents.getIn(path12, keepScalar) : void 0;
+        return identity.isCollection(this.contents) ? this.contents.getIn(path13, keepScalar) : void 0;
       }
       /**
        * Checks if the document includes a value with the key `key`.
@@ -3587,10 +3587,10 @@ var require_Document = __commonJS({
       /**
        * Checks if the document includes a value at `path`.
        */
-      hasIn(path12) {
-        if (Collection.isEmptyPath(path12))
+      hasIn(path13) {
+        if (Collection.isEmptyPath(path13))
           return this.contents !== void 0;
-        return identity.isCollection(this.contents) ? this.contents.hasIn(path12) : false;
+        return identity.isCollection(this.contents) ? this.contents.hasIn(path13) : false;
       }
       /**
        * Sets a value in this document. For `!!set`, `value` needs to be a
@@ -3607,13 +3607,13 @@ var require_Document = __commonJS({
        * Sets a value in this document. For `!!set`, `value` needs to be a
        * boolean to add/remove the item from the set.
        */
-      setIn(path12, value) {
-        if (Collection.isEmptyPath(path12)) {
+      setIn(path13, value) {
+        if (Collection.isEmptyPath(path13)) {
           this.contents = value;
         } else if (this.contents == null) {
-          this.contents = Collection.collectionFromPath(this.schema, Array.from(path12), value);
+          this.contents = Collection.collectionFromPath(this.schema, Array.from(path13), value);
         } else if (assertCollection(this.contents)) {
-          this.contents.setIn(path12, value);
+          this.contents.setIn(path13, value);
         }
       }
       /**
@@ -3705,9 +3705,9 @@ var require_Document = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/errors.js
+// node_modules/yaml/dist/errors.js
 var require_errors = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/errors.js"(exports) {
+  "node_modules/yaml/dist/errors.js"(exports) {
     "use strict";
     var YAMLError = class extends Error {
       constructor(name, pos, code, message) {
@@ -3770,9 +3770,9 @@ ${pointer}
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/resolve-props.js
+// node_modules/yaml/dist/compose/resolve-props.js
 var require_resolve_props = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/resolve-props.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-props.js"(exports) {
     "use strict";
     function resolveProps(tokens, { flow, indicator, next, offset, onError, parentIndent, startOnNewline }) {
       let spaceBefore = false;
@@ -3904,9 +3904,9 @@ var require_resolve_props = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/util-contains-newline.js
+// node_modules/yaml/dist/compose/util-contains-newline.js
 var require_util_contains_newline = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/util-contains-newline.js"(exports) {
+  "node_modules/yaml/dist/compose/util-contains-newline.js"(exports) {
     "use strict";
     function containsNewline(key) {
       if (!key)
@@ -3946,9 +3946,9 @@ var require_util_contains_newline = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/util-flow-indent-check.js
+// node_modules/yaml/dist/compose/util-flow-indent-check.js
 var require_util_flow_indent_check = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/util-flow-indent-check.js"(exports) {
+  "node_modules/yaml/dist/compose/util-flow-indent-check.js"(exports) {
     "use strict";
     var utilContainsNewline = require_util_contains_newline();
     function flowIndentCheck(indent, fc, onError) {
@@ -3964,9 +3964,9 @@ var require_util_flow_indent_check = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/util-map-includes.js
+// node_modules/yaml/dist/compose/util-map-includes.js
 var require_util_map_includes = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/util-map-includes.js"(exports) {
+  "node_modules/yaml/dist/compose/util-map-includes.js"(exports) {
     "use strict";
     var identity = require_identity();
     function mapIncludes(ctx, items, search) {
@@ -3980,9 +3980,9 @@ var require_util_map_includes = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/resolve-block-map.js
+// node_modules/yaml/dist/compose/resolve-block-map.js
 var require_resolve_block_map = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/resolve-block-map.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-block-map.js"(exports) {
     "use strict";
     var Pair = require_Pair();
     var YAMLMap = require_YAMLMap();
@@ -4088,9 +4088,9 @@ var require_resolve_block_map = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/resolve-block-seq.js
+// node_modules/yaml/dist/compose/resolve-block-seq.js
 var require_resolve_block_seq = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/resolve-block-seq.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-block-seq.js"(exports) {
     "use strict";
     var YAMLSeq = require_YAMLSeq();
     var resolveProps = require_resolve_props();
@@ -4139,9 +4139,9 @@ var require_resolve_block_seq = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/resolve-end.js
+// node_modules/yaml/dist/compose/resolve-end.js
 var require_resolve_end = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/resolve-end.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-end.js"(exports) {
     "use strict";
     function resolveEnd(end, offset, reqSpace, onError) {
       let comment = "";
@@ -4182,9 +4182,9 @@ var require_resolve_end = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/resolve-flow-collection.js
+// node_modules/yaml/dist/compose/resolve-flow-collection.js
 var require_resolve_flow_collection = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/resolve-flow-collection.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-flow-collection.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -4376,9 +4376,9 @@ var require_resolve_flow_collection = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/compose-collection.js
+// node_modules/yaml/dist/compose/compose-collection.js
 var require_compose_collection = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/compose-collection.js"(exports) {
+  "node_modules/yaml/dist/compose/compose-collection.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -4441,9 +4441,9 @@ var require_compose_collection = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/resolve-block-scalar.js
+// node_modules/yaml/dist/compose/resolve-block-scalar.js
 var require_resolve_block_scalar = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/resolve-block-scalar.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-block-scalar.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     function resolveBlockScalar(ctx, scalar, onError) {
@@ -4624,9 +4624,9 @@ var require_resolve_block_scalar = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/resolve-flow-scalar.js
+// node_modules/yaml/dist/compose/resolve-flow-scalar.js
 var require_resolve_flow_scalar = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/resolve-flow-scalar.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-flow-scalar.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var resolveEnd = require_resolve_end();
@@ -4845,9 +4845,9 @@ var require_resolve_flow_scalar = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/compose-scalar.js
+// node_modules/yaml/dist/compose/compose-scalar.js
 var require_compose_scalar = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/compose-scalar.js"(exports) {
+  "node_modules/yaml/dist/compose/compose-scalar.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -4926,9 +4926,9 @@ var require_compose_scalar = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/util-empty-scalar-position.js
+// node_modules/yaml/dist/compose/util-empty-scalar-position.js
 var require_util_empty_scalar_position = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/util-empty-scalar-position.js"(exports) {
+  "node_modules/yaml/dist/compose/util-empty-scalar-position.js"(exports) {
     "use strict";
     function emptyScalarPosition(offset, before, pos) {
       if (before) {
@@ -4956,9 +4956,9 @@ var require_util_empty_scalar_position = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/compose-node.js
+// node_modules/yaml/dist/compose/compose-node.js
 var require_compose_node = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/compose-node.js"(exports) {
+  "node_modules/yaml/dist/compose/compose-node.js"(exports) {
     "use strict";
     var Alias = require_Alias();
     var identity = require_identity();
@@ -5062,9 +5062,9 @@ var require_compose_node = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/compose-doc.js
+// node_modules/yaml/dist/compose/compose-doc.js
 var require_compose_doc = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/compose-doc.js"(exports) {
+  "node_modules/yaml/dist/compose/compose-doc.js"(exports) {
     "use strict";
     var Document = require_Document();
     var composeNode = require_compose_node();
@@ -5105,9 +5105,9 @@ var require_compose_doc = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/composer.js
+// node_modules/yaml/dist/compose/composer.js
 var require_composer = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/compose/composer.js"(exports) {
+  "node_modules/yaml/dist/compose/composer.js"(exports) {
     "use strict";
     var node_process = __require("process");
     var directives = require_directives();
@@ -5313,9 +5313,9 @@ ${end.comment}` : end.comment;
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/parse/cst-scalar.js
+// node_modules/yaml/dist/parse/cst-scalar.js
 var require_cst_scalar = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/parse/cst-scalar.js"(exports) {
+  "node_modules/yaml/dist/parse/cst-scalar.js"(exports) {
     "use strict";
     var resolveBlockScalar = require_resolve_block_scalar();
     var resolveFlowScalar = require_resolve_flow_scalar();
@@ -5498,9 +5498,9 @@ var require_cst_scalar = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/parse/cst-stringify.js
+// node_modules/yaml/dist/parse/cst-stringify.js
 var require_cst_stringify = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/parse/cst-stringify.js"(exports) {
+  "node_modules/yaml/dist/parse/cst-stringify.js"(exports) {
     "use strict";
     var stringify = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
     function stringifyToken(token) {
@@ -5559,9 +5559,9 @@ var require_cst_stringify = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/parse/cst-visit.js
+// node_modules/yaml/dist/parse/cst-visit.js
 var require_cst_visit = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/parse/cst-visit.js"(exports) {
+  "node_modules/yaml/dist/parse/cst-visit.js"(exports) {
     "use strict";
     var BREAK = /* @__PURE__ */ Symbol("break visit");
     var SKIP = /* @__PURE__ */ Symbol("skip children");
@@ -5574,9 +5574,9 @@ var require_cst_visit = __commonJS({
     visit.BREAK = BREAK;
     visit.SKIP = SKIP;
     visit.REMOVE = REMOVE;
-    visit.itemAtPath = (cst, path12) => {
+    visit.itemAtPath = (cst, path13) => {
       let item = cst;
-      for (const [field, index] of path12) {
+      for (const [field, index] of path13) {
         const tok = item?.[field];
         if (tok && "items" in tok) {
           item = tok.items[index];
@@ -5585,23 +5585,23 @@ var require_cst_visit = __commonJS({
       }
       return item;
     };
-    visit.parentCollection = (cst, path12) => {
-      const parent = visit.itemAtPath(cst, path12.slice(0, -1));
-      const field = path12[path12.length - 1][0];
+    visit.parentCollection = (cst, path13) => {
+      const parent = visit.itemAtPath(cst, path13.slice(0, -1));
+      const field = path13[path13.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
         return coll;
       throw new Error("Parent collection not found");
     };
-    function _visit(path12, item, visitor) {
-      let ctrl = visitor(item, path12);
+    function _visit(path13, item, visitor) {
+      let ctrl = visitor(item, path13);
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field of ["key", "value"]) {
         const token = item[field];
         if (token && "items" in token) {
           for (let i = 0; i < token.items.length; ++i) {
-            const ci = _visit(Object.freeze(path12.concat([[field, i]])), token.items[i], visitor);
+            const ci = _visit(Object.freeze(path13.concat([[field, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
@@ -5612,18 +5612,18 @@ var require_cst_visit = __commonJS({
             }
           }
           if (typeof ctrl === "function" && field === "key")
-            ctrl = ctrl(item, path12);
+            ctrl = ctrl(item, path13);
         }
       }
-      return typeof ctrl === "function" ? ctrl(item, path12) : ctrl;
+      return typeof ctrl === "function" ? ctrl(item, path13) : ctrl;
     }
     exports.visit = visit;
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/parse/cst.js
+// node_modules/yaml/dist/parse/cst.js
 var require_cst = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/parse/cst.js"(exports) {
+  "node_modules/yaml/dist/parse/cst.js"(exports) {
     "use strict";
     var cstScalar = require_cst_scalar();
     var cstStringify = require_cst_stringify();
@@ -5723,9 +5723,9 @@ var require_cst = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/parse/lexer.js
+// node_modules/yaml/dist/parse/lexer.js
 var require_lexer = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/parse/lexer.js"(exports) {
+  "node_modules/yaml/dist/parse/lexer.js"(exports) {
     "use strict";
     var cst = require_cst();
     function isEmpty(ch) {
@@ -6312,9 +6312,9 @@ var require_lexer = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/parse/line-counter.js
+// node_modules/yaml/dist/parse/line-counter.js
 var require_line_counter = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/parse/line-counter.js"(exports) {
+  "node_modules/yaml/dist/parse/line-counter.js"(exports) {
     "use strict";
     var LineCounter = class {
       constructor() {
@@ -6343,9 +6343,9 @@ var require_line_counter = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/parse/parser.js
+// node_modules/yaml/dist/parse/parser.js
 var require_parser = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/parse/parser.js"(exports) {
+  "node_modules/yaml/dist/parse/parser.js"(exports) {
     "use strict";
     var node_process = __require("process");
     var cst = require_cst();
@@ -7217,9 +7217,9 @@ var require_parser = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/public-api.js
+// node_modules/yaml/dist/public-api.js
 var require_public_api = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/public-api.js"(exports) {
+  "node_modules/yaml/dist/public-api.js"(exports) {
     "use strict";
     var composer = require_composer();
     var Document = require_Document();
@@ -7314,9 +7314,9 @@ var require_public_api = __commonJS({
   }
 });
 
-// ../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/index.js
+// node_modules/yaml/dist/index.js
 var require_dist = __commonJS({
-  "../../../../../../../../Documents/dev/stash/repo/node_modules/yaml/dist/index.js"(exports) {
+  "node_modules/yaml/dist/index.js"(exports) {
     "use strict";
     var composer = require_composer();
     var Document = require_Document();
@@ -7367,12 +7367,12 @@ var require_dist = __commonJS({
 });
 
 // src/stash-catalog.ts
-import { readFile as readFile7, realpath as realpath5, stat as stat4 } from "node:fs/promises";
-import path9 from "node:path";
+import { lstat as lstat7, readFile as readFile8, realpath as realpath5, stat as stat4 } from "node:fs/promises";
+import path10 from "node:path";
 
 // src/types.ts
 var RESULT_SCHEMA_VERSION = 2;
-var INDEX_SCHEMA_VERSION = 5;
+var INDEX_SCHEMA_VERSION = 6;
 var StashError = class extends Error {
   exitCode;
   code;
@@ -8305,9 +8305,9 @@ async function buildIndex(catalog, discovered, now) {
 }
 
 // src/internal/catalog-snapshot.ts
-import { randomUUID as randomUUID2 } from "node:crypto";
-import { lstat as lstat5, mkdir, readFile as readFile6, rename as rename2, writeFile as writeFile2 } from "node:fs/promises";
-import path8 from "node:path";
+import { randomUUID as randomUUID3 } from "node:crypto";
+import { lstat as lstat6, mkdir as mkdir2, readFile as readFile7, rename as rename3, writeFile as writeFile3 } from "node:fs/promises";
+import path9 from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 // src/internal/classification.ts
@@ -8568,24 +8568,148 @@ function classifyIndexes(indexes, data) {
   };
 }
 
+// src/internal/examples.ts
+import { randomUUID as randomUUID2 } from "node:crypto";
+import { lstat as lstat3, mkdir, readFile as readFile4, readdir as readdir2, rename as rename2, writeFile as writeFile2 } from "node:fs/promises";
+import path6 from "node:path";
+var IMAGE = /* @__PURE__ */ new Map([[".png", "image/png"], [".gif", "image/gif"], [".jpg", "image/jpeg"], [".jpeg", "image/jpeg"], [".webp", "image/webp"]]);
+var TEXT = /* @__PURE__ */ new Map([[".txt", "text/plain"], [".md", "text/markdown"]]);
+var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+var MAX_TEXT_BYTES = 64 * 1024;
+var MAX_REQUEST_LENGTH = 500;
+var MAX_SOURCE_LENGTH = 200;
+var ROLES = /* @__PURE__ */ new Set(["before", "after", "result", "reference"]);
+var SHAPES = [
+  ["before-after", ["before", "after"]],
+  ["result", ["result"]],
+  ["reference", ["reference"]]
+];
+var examplesPath = (root) => path6.join(root, ".stash", "examples.json");
+var assetsDirectory = (root) => path6.join(root, ".stash", "examples");
+var assetPath = (root, asset) => path6.join(assetsDirectory(root), `${asset.hash.slice(7)}${asset.ext}`);
+var mediaTypeOf = (ext) => IMAGE.get(ext) ?? TEXT.get(ext);
+var isText = (ext) => TEXT.has(ext);
+function kindOf(roles) {
+  const sorted = [...roles].sort().join(",");
+  return SHAPES.find(([, shape]) => [...shape].sort().join(",") === sorted)?.[0];
+}
+function summarize(entry) {
+  const kind = kindOf(entry.assets.map((asset) => asset.role));
+  const shown = entry.assets.find((asset) => asset.role !== "before");
+  if (!kind || !shown) return void 0;
+  return { kind, format: isText(shown.ext) ? "text" : shown.ext.slice(1) };
+}
+var UNSAFE_TEXT = /[\p{Cc}‪-‮⁦-⁩]/u;
+function validateLine(value, label, limit) {
+  if (value !== void 0 && (!value.trim() || value.length > limit || UNSAFE_TEXT.test(value))) {
+    throw new StashError("invalid-example", `${label} is one line of 1\u2013${limit} characters without control characters.`, 2);
+  }
+}
+function validEntry(entry) {
+  return !!entry && typeof entry === "object" && /^sha256:[a-f0-9]{64}$/u.test(entry.skillHash) && (entry.request === void 0 || typeof entry.request === "string") && (entry.source === void 0 || typeof entry.source === "string") && Array.isArray(entry.assets) && entry.assets.every((asset) => asset && ROLES.has(asset.role) && /^sha256:[a-f0-9]{64}$/u.test(asset.hash) && mediaTypeOf(asset.ext) !== void 0) && kindOf(entry.assets.map((asset) => asset.role)) !== void 0;
+}
+async function readExamples(root) {
+  if (!root) return { version: 1, examples: {} };
+  try {
+    const parent = await lstat3(path6.join(root, ".stash"));
+    const file = examplesPath(root);
+    const info = await lstat3(file);
+    if (!parent.isDirectory() || parent.isSymbolicLink() || !info.isFile() || info.isSymbolicLink() || info.size > 16777216) {
+      throw new Error("Example metadata must be a regular local file (at most 16 MiB).");
+    }
+    const data = JSON.parse(await readFile4(file, "utf8"));
+    if (data.version !== 1 || !data.examples || typeof data.examples !== "object" || Array.isArray(data.examples) || !Object.values(data.examples).every(validEntry)) throw new Error("Invalid example file.");
+    return data;
+  } catch (error) {
+    if (error.code === "ENOENT") return { version: 1, examples: {} };
+    throw new StashError("invalid-example", `Cannot read example metadata: ${String(error)}`, 5);
+  }
+}
+async function loadAsset(role, file) {
+  const raw = path6.extname(file).toLowerCase();
+  if (!mediaTypeOf(raw)) {
+    throw new StashError("invalid-example", `Example files must be PNG, GIF, JPEG, WebP, .txt or .md: "${file}".`, 2);
+  }
+  let info;
+  try {
+    info = await lstat3(file);
+  } catch {
+    throw new StashError("invalid-example", `Example file not found: "${file}".`, 2);
+  }
+  const limit = isText(raw) ? MAX_TEXT_BYTES : MAX_IMAGE_BYTES;
+  if (!info.isFile() || info.isSymbolicLink()) throw new StashError("invalid-example", `Example file must be a regular file, not a link: "${file}".`, 2);
+  if (info.size > limit) throw new StashError("invalid-example", `Example file exceeds ${limit} bytes: "${file}".`, 2);
+  const buffer = await readFile4(file);
+  if (buffer.length > limit) throw new StashError("invalid-example", `Example file exceeds ${limit} bytes: "${file}".`, 2);
+  if (isText(raw) && buffer.includes(0)) throw new StashError("invalid-example", `Text example contains binary data: "${file}".`, 2);
+  return { role, ext: raw === ".jpeg" ? ".jpg" : raw, buffer };
+}
+async function safeAssetsDirectory(root, create = false) {
+  const directory = assetsDirectory(root);
+  try {
+    const info = await lstat3(directory);
+    if (info.isDirectory() && !info.isSymbolicLink()) return true;
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    if (!create) return false;
+    await mkdir(directory);
+    return true;
+  }
+  throw new StashError("unsafe-managed-layout", `"${directory}" must be a real directory, not a link.`, 3);
+}
+async function saveAsset(root, loaded) {
+  const asset = { role: loaded.role, hash: sha256(loaded.buffer), ext: loaded.ext };
+  await safeAssetsDirectory(root, true);
+  await atomicWrite(assetPath(root, asset), loaded.buffer);
+  return asset;
+}
+async function writeExamples(root, data) {
+  const sweep = await safeAssetsDirectory(root);
+  await atomicWrite(examplesPath(root), `${JSON.stringify(data, null, 2)}
+`);
+  const used = new Set(Object.values(data.examples).flatMap((entry) => entry.assets.map((asset) => path6.basename(assetPath(root, asset)))));
+  if (!sweep) return;
+  for (const name of await readdir2(assetsDirectory(root))) {
+    if (!used.has(name)) await recyclePath(path6.join(assetsDirectory(root), name)).catch(() => void 0);
+  }
+}
+async function atomicWrite(file, content) {
+  const temporary = `${file}.${randomUUID2()}.tmp`;
+  await writeFile2(temporary, content, { flag: "wx" });
+  try {
+    await rename2(temporary, file);
+  } catch (error) {
+    await recyclePath(temporary).catch(() => void 0);
+    throw error;
+  }
+}
+function attachExamples(indexes, data) {
+  if (!Object.keys(data.examples).length) return indexes;
+  return indexes.map((index) => ({ ...index, records: index.records.map((record) => {
+    const entry = Object.hasOwn(data.examples, record.ref) ? data.examples[record.ref] : void 0;
+    const example = entry && entry.skillHash === record.contentHash ? summarize(entry) : void 0;
+    return example ? { ...record, example } : record;
+  }) }));
+}
+
 // src/internal/managed-projection.ts
+import {
+  lstat as lstat5,
+  readFile as readFile6,
+  readdir as readdir4,
+  realpath as realpath4
+} from "node:fs/promises";
+import path8 from "node:path";
+
+// src/internal/tree-fingerprint.ts
 import {
   lstat as lstat4,
   readFile as readFile5,
   readdir as readdir3,
-  realpath as realpath4
-} from "node:fs/promises";
-import path7 from "node:path";
-
-// src/internal/tree-fingerprint.ts
-import {
-  lstat as lstat3,
-  readFile as readFile4,
-  readdir as readdir2,
   realpath as realpath3,
   stat as stat3
 } from "node:fs/promises";
-import path6 from "node:path";
+import path7 from "node:path";
 var MAX_FILES = 1e4;
 var MAX_TOTAL_BYTES = 256 * 1024 * 1024;
 var WINDOWS_RESERVED_NAMES = /* @__PURE__ */ new Set([
@@ -8651,10 +8775,10 @@ function portablePathKey(relativePath) {
   return relativePath.normalize("NFKC").toLocaleLowerCase("und");
 }
 async function fingerprintTree(sourceRoot, capturePaths = /* @__PURE__ */ new Set()) {
-  const rootInput = path6.resolve(sourceRoot);
+  const rootInput = path7.resolve(sourceRoot);
   let rootInfo;
   try {
-    rootInfo = await lstat3(rootInput);
+    rootInfo = await lstat4(rootInput);
   } catch (error) {
     throw new TreeFingerprintError(
       "root-unavailable",
@@ -8676,7 +8800,7 @@ async function fingerprintTree(sourceRoot, capturePaths = /* @__PURE__ */ new Se
   let fileCount = 0;
   let totalBytes = 0;
   async function walk(directory, relativeDirectory) {
-    const children = await readdir2(directory, { withFileTypes: true });
+    const children = await readdir3(directory, { withFileTypes: true });
     children.sort((left, right) => left.name.localeCompare(right.name, "en"));
     for (const child of children) {
       if (relativeDirectory === "" && child.name === ".git") {
@@ -8693,8 +8817,8 @@ async function fingerprintTree(sourceRoot, capturePaths = /* @__PURE__ */ new Se
         );
       }
       pathKeys.add(key);
-      const childPath = path6.join(directory, child.name);
-      const before = await lstat3(childPath);
+      const childPath = path7.join(directory, child.name);
+      const before = await lstat4(childPath);
       if (before.isSymbolicLink()) {
         throw new TreeFingerprintError(
           "linked-tree",
@@ -8731,7 +8855,7 @@ async function fingerprintTree(sourceRoot, capturePaths = /* @__PURE__ */ new Se
           relativePath
         );
       }
-      const content = await readFile4(childPath);
+      const content = await readFile5(childPath);
       const after = await stat3(childPath);
       if (after.size !== before.size || after.mtimeMs !== before.mtimeMs) {
         throw new TreeFingerprintError(
@@ -8851,8 +8975,8 @@ function validRecord(value, expectedName) {
     return false;
   }
   const record = value;
-  return record.schemaVersion === 1 && typeof record.skillId === "string" && record.skillId.length > 0 && record.name === expectedName && /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(record.name) && /^sha256:[0-9a-f]{64}$/u.test(record.treeHash) && record.source !== null && typeof record.source === "object" && (record.source.kind === "local-import" || record.source.kind === "standalone-archive") && typeof record.source.location === "string" && path7.isAbsolute(record.source.location) && typeof record.source.importedAt === "string" && validStoredRemoteProvenance(record.source) && Array.isArray(record.deployments) && record.deployments.every(
-    (deployment) => deployment !== null && typeof deployment === "object" && typeof deployment.deploymentId === "string" && deployment.deploymentId.length > 0 && deployment.skillId === record.skillId && (deployment.host === "codex" || deployment.host === "claude-code" || deployment.host === "antigravity-ide") && (deployment.scope === "user" || deployment.scope === "workspace") && deployment.method === "copy" && deployment.ownership === "stash" && typeof deployment.root === "string" && path7.isAbsolute(deployment.root) && typeof deployment.path === "string" && path7.isAbsolute(deployment.path) && pathIdentity(deployment.path) === pathIdentity(path7.join(deployment.root, record.name)) && deployment.targetId === `${deployment.host}:${deployment.scope}:${pathIdentity(deployment.root)}` && /^sha256:[0-9a-f]{64}$/u.test(deployment.treeHash) && typeof deployment.deployedAt === "string"
+  return record.schemaVersion === 1 && typeof record.skillId === "string" && record.skillId.length > 0 && record.name === expectedName && /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(record.name) && /^sha256:[0-9a-f]{64}$/u.test(record.treeHash) && record.source !== null && typeof record.source === "object" && (record.source.kind === "local-import" || record.source.kind === "standalone-archive") && typeof record.source.location === "string" && path8.isAbsolute(record.source.location) && typeof record.source.importedAt === "string" && validStoredRemoteProvenance(record.source) && Array.isArray(record.deployments) && record.deployments.every(
+    (deployment) => deployment !== null && typeof deployment === "object" && typeof deployment.deploymentId === "string" && deployment.deploymentId.length > 0 && deployment.skillId === record.skillId && (deployment.host === "codex" || deployment.host === "claude-code" || deployment.host === "antigravity-ide") && (deployment.scope === "user" || deployment.scope === "workspace") && deployment.method === "copy" && deployment.ownership === "stash" && typeof deployment.root === "string" && path8.isAbsolute(deployment.root) && typeof deployment.path === "string" && path8.isAbsolute(deployment.path) && pathIdentity(deployment.path) === pathIdentity(path8.join(deployment.root, record.name)) && deployment.targetId === `${deployment.host}:${deployment.scope}:${pathIdentity(deployment.root)}` && /^sha256:[0-9a-f]{64}$/u.test(deployment.treeHash) && typeof deployment.deployedAt === "string"
   );
 }
 async function treeHash(rootInput) {
@@ -8895,19 +9019,19 @@ async function projectManagedCopies(sourceIndexes, managedRoot) {
     return { indexes, fingerprintPart: "" };
   }
   let recordFiles;
-  const metadataRoot = path7.join(managedRoot, ".stash");
-  const recordsRoot = path7.join(metadataRoot, "records");
+  const metadataRoot = path8.join(managedRoot, ".stash");
+  const recordsRoot = path8.join(metadataRoot, "records");
   try {
-    const managedInfo = await lstat4(managedRoot);
-    const metadataInfo = await lstat4(metadataRoot);
+    const managedInfo = await lstat5(managedRoot);
+    const metadataInfo = await lstat5(metadataRoot);
     if (managedInfo.isSymbolicLink() || !managedInfo.isDirectory() || metadataInfo.isSymbolicLink() || !metadataInfo.isDirectory() || !isPathInside(await realpath4(managedRoot), await realpath4(metadataRoot))) {
       throw new Error("unsafe managed metadata root");
     }
-    const recordsInfo = await lstat4(recordsRoot);
+    const recordsInfo = await lstat5(recordsRoot);
     if (recordsInfo.isSymbolicLink() || !recordsInfo.isDirectory() || !isPathInside(await realpath4(managedRoot), await realpath4(recordsRoot))) {
       throw new Error("unsafe managed records root");
     }
-    recordFiles = (await readdir3(recordsRoot)).filter((name) => name.endsWith(".json")).sort((left, right) => left.localeCompare(right, "en"));
+    recordFiles = (await readdir4(recordsRoot)).filter((name) => name.endsWith(".json")).sort((left, right) => left.localeCompare(right, "en"));
   } catch (error) {
     const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
     if (code === "ENOENT") {
@@ -8924,13 +9048,13 @@ async function projectManagedCopies(sourceIndexes, managedRoot) {
   const managedRecords = /* @__PURE__ */ new Map();
   for (const file of recordFiles) {
     try {
-      const recordPath = path7.join(recordsRoot, file);
-      const recordInfo = await lstat4(recordPath);
+      const recordPath = path8.join(recordsRoot, file);
+      const recordInfo = await lstat5(recordPath);
       if (recordInfo.isSymbolicLink() || !recordInfo.isFile()) {
         throw new Error("record is not a real file");
       }
       const parsed = JSON.parse(
-        await readFile5(recordPath, "utf8")
+        await readFile6(recordPath, "utf8")
       );
       const expectedName = file.slice(0, -".json".length);
       if (!validRecord(parsed, expectedName)) {
@@ -8986,8 +9110,8 @@ async function projectManagedCopies(sourceIndexes, managedRoot) {
     }
     const visible = [];
     for (const record of index.records) {
-      const skillRoot = path7.dirname(
-        path7.resolve(index.root, record.relativeSkillFile)
+      const skillRoot = path8.dirname(
+        path8.resolve(index.root, record.relativeSkillFile)
       );
       const target = targets.get(pathIdentity(skillRoot));
       const canonical = target ? canonicalBySkillId.get(target.record.skillId) : void 0;
@@ -9034,21 +9158,21 @@ async function projectManagedCopies(sourceIndexes, managedRoot) {
 // src/internal/catalog-snapshot.ts
 async function revision(root) {
   if (!root) return "";
-  const metadata = path8.join(root, ".stash");
+  const metadata = path9.join(root, ".stash");
   try {
-    await lstat5(path8.join(metadata, "lifecycle.lock"));
+    await lstat6(path9.join(metadata, "lifecycle.lock"));
     throw new StashError("lifecycle-busy", "The managed store is being changed. Retry when the operation finishes.", 4);
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
   try {
-    const parent = await lstat5(metadata);
-    const file = path8.join(metadata, "revision");
-    const info = await lstat5(file);
+    const parent = await lstat6(metadata);
+    const file = path9.join(metadata, "revision");
+    const info = await lstat6(file);
     if (!parent.isDirectory() || parent.isSymbolicLink() || !info.isFile() || info.isSymbolicLink() || info.size > 1024) {
       throw new StashError("unsafe-managed-layout", "Snapshot revision must be a regular file in the managed metadata directory.", 3);
     }
-    return await readFile6(file, "utf8");
+    return await readFile7(file, "utf8");
   } catch (error) {
     if (error.code === "ENOENT") return "";
     throw error;
@@ -9061,10 +9185,10 @@ function validRecord2(record) {
 async function loadSnapshot(configuration, cacheDir, now, force = false) {
   const before = await revision(configuration.managedRoot);
   const key = sha256(JSON.stringify({ catalogs: configuration.catalogs, managedRoot: configuration.managedRoot, revision: before }));
-  const file = path8.join(cacheDir, "catalog.json");
+  const file = path9.join(cacheDir, "catalog.json");
   if (!force) {
     try {
-      const cached = JSON.parse(await readFile6(file, "utf8"));
+      const cached = JSON.parse(await readFile7(file, "utf8"));
       if (cached.version === INDEX_SCHEMA_VERSION && cached.key === key && Array.isArray(cached.indexes) && Array.isArray(cached.copies) && Array.isArray(cached.warnings) && typeof cached.fingerprint === "string" && Array.isArray(cached.failures) && cached.failures.every((failure) => failure && typeof failure.catalogId === "string" && typeof failure.message === "string") && cached.copies.every(validRecord2) && cached.indexes.every((index) => Array.isArray(index.records) && Array.isArray(index.warnings) && index.records.every(validRecord2))) return cached;
     } catch {
     }
@@ -9080,9 +9204,16 @@ async function loadSnapshot(configuration, cacheDir, now, force = false) {
   }
   const projected = await projectManagedCopies(indexes, configuration.managedRoot);
   const metadata = await readClassifications(configuration.managedRoot);
+  const exampleWarnings = [];
+  const examples = await readExamples(configuration.managedRoot).catch((error) => {
+    exampleWarnings.push({ code: "examples-unreadable", message: `${error instanceof Error ? error.message : String(error)} Fix or remove the file, then run refresh; cards show no examples until then.` });
+    return { version: 1, examples: {} };
+  });
   const classified = classifyIndexes(projected.indexes, metadata);
+  classified.warnings.push(...exampleWarnings);
+  classified.indexes = attachExamples(classified.indexes, examples);
   const visible = new Set(projected.indexes.flatMap((index) => index.records.map((record) => record.ref)));
-  const copies = classifyIndexes(indexes.map((index) => ({ ...index, records: index.records.filter((record) => !visible.has(record.ref)) })), metadata).indexes.flatMap((index) => index.records);
+  const copies = attachExamples(classifyIndexes(indexes.map((index) => ({ ...index, records: index.records.filter((record) => !visible.has(record.ref)) })), metadata).indexes, examples).flatMap((index) => index.records);
   if (before !== await revision(configuration.managedRoot)) {
     throw new StashError("catalog-changed", "Catalog changed during indexing. Retry the request.", 4);
   }
@@ -9096,13 +9227,13 @@ async function loadSnapshot(configuration, cacheDir, now, force = false) {
     warnings: classified.warnings,
     failures
   };
-  await mkdir(cacheDir, { recursive: true });
-  const temporary = `${file}.${randomUUID2()}.tmp`;
-  await writeFile2(temporary, JSON.stringify(result), { encoding: "utf8", flag: "wx" });
+  await mkdir2(cacheDir, { recursive: true });
+  const temporary = `${file}.${randomUUID3()}.tmp`;
+  await writeFile3(temporary, JSON.stringify(result), { encoding: "utf8", flag: "wx" });
   try {
     for (let attempt = 0; ; attempt++) {
       try {
-        await rename2(temporary, file);
+        await rename3(temporary, file);
         break;
       } catch (error) {
         if (process.platform !== "win32" || error.code !== "EPERM" || attempt === 4) throw error;
@@ -9145,6 +9276,7 @@ function toListedSkill(record) {
     description: record.purpose ?? compactDescription(record.description),
     ...record.group ? { group: record.group } : {},
     ...record.keywords?.length ? { keywords: record.keywords } : {},
+    ...record.example ? { example: record.example } : {},
     compatibility: record.compatibility,
     trust: record.trust,
     source: record.source,
@@ -9397,10 +9529,10 @@ var StashCatalogImplementation = class {
         resource
       };
     }
-    const skillRoot = path9.dirname(
-      path9.resolve(catalogRoot, record.relativeSkillFile)
+    const skillRoot = path10.dirname(
+      path10.resolve(catalogRoot, record.relativeSkillFile)
     );
-    const candidatePath = path9.resolve(skillRoot, normalizedResource);
+    const candidatePath = path10.resolve(skillRoot, normalizedResource);
     if (!isPathInside(skillRoot, candidatePath) || !isPathInside(catalogRoot, candidatePath)) {
       return {
         schemaVersion: RESULT_SCHEMA_VERSION,
@@ -9473,7 +9605,7 @@ var StashCatalogImplementation = class {
         bytes: resolvedSize
       };
     }
-    const buffer = await readFile7(resolvedPath);
+    const buffer = await readFile8(resolvedPath);
     if (buffer.includes(0)) {
       return {
         schemaVersion: RESULT_SCHEMA_VERSION,
@@ -9504,6 +9636,49 @@ var StashCatalogImplementation = class {
       content: buffer.toString("utf8"),
       bytes: buffer.byteLength
     };
+  }
+  /**
+   * Opens a skill's representative example. The skill must still be readable
+   * (not removed or quarantined); every file is re-verified against its hash.
+   * Preview only: nothing here loads or runs the skill.
+   */
+  async example(request) {
+    const base = { schemaVersion: RESULT_SCHEMA_VERSION, ref: request.ref };
+    const skill = await this.read({ ref: request.ref });
+    if (skill.status === "quarantined" || skill.status === "not-found") return { ...base, status: skill.status };
+    if (skill.status !== "ok") return { ...base, status: "not-found" };
+    const root = this.#configuration.managedRoot;
+    const examples = (await readExamples(root)).examples;
+    const entry = Object.hasOwn(examples, request.ref) ? examples[request.ref] : void 0;
+    if (!root || !entry) return { ...base, status: "no-example" };
+    const header = {
+      ...base,
+      kind: kindOf(entry.assets.map((asset) => asset.role)),
+      ...entry.skillHash !== skill.contentHash ? { stale: true } : {},
+      ...entry.request ? { request: entry.request } : {},
+      ...entry.source ? { source: entry.source } : {}
+    };
+    const assets = [];
+    for (const asset of entry.assets) {
+      const file = assetPath(root, asset);
+      let buffer;
+      try {
+        const info = await lstat7(file);
+        if (!await safeAssetsDirectory(root) || !info.isFile() || info.isSymbolicLink()) return { ...header, status: "assets-missing" };
+        buffer = await readFile8(file);
+      } catch {
+        return { ...header, status: "assets-missing" };
+      }
+      if (sha256(buffer) !== asset.hash) return { ...header, status: "assets-missing" };
+      assets.push({
+        role: asset.role,
+        mediaType: mediaTypeOf(asset.ext),
+        contentHash: asset.hash,
+        ...isText(asset.ext) ? { text: buffer.toString("utf8") } : { localPath: file }
+      });
+    }
+    assets.sort((a, b) => Number(a.role !== "before") - Number(b.role !== "before"));
+    return { ...header, status: "ok", assets };
   }
   async refresh(request = {}) {
     const selected = this.#selectRegistrations(request.catalogIds);
@@ -9541,6 +9716,9 @@ var StashCatalogImplementation = class {
     }
     const projected = await projectManagedCopies(indexes, this.#configuration.managedRoot);
     const classified = classifyIndexes(projected.indexes, await readClassifications(this.#configuration.managedRoot));
+    await readExamples(this.#configuration.managedRoot).catch((error) => {
+      classified.warnings.push({ code: "examples-unreadable", message: error instanceof Error ? error.message : String(error) });
+    });
     const records = classified.indexes.flatMap((index) => index.records).filter((record) => record.trust !== "quarantined");
     for (const result of results) result.warnings = classified.indexes.find((index) => index.catalogId === result.catalogId)?.warnings ?? result.warnings;
     return {
@@ -9562,25 +9740,25 @@ async function createStashCatalog(options = {}) {
 
 // src/stash-lifecycle.ts
 var import_yaml3 = __toESM(require_dist(), 1);
-import { randomUUID as randomUUID3 } from "node:crypto";
+import { randomUUID as randomUUID4 } from "node:crypto";
 import {
-  lstat as lstat6,
-  mkdir as mkdir2,
-  readFile as readFile8,
-  readdir as readdir4,
+  lstat as lstat8,
+  mkdir as mkdir3,
+  readFile as readFile9,
+  readdir as readdir5,
   realpath as realpath6,
-  rename as rename3,
+  rename as rename4,
   rm,
   unlink,
-  writeFile as writeFile3
+  writeFile as writeFile4
 } from "node:fs/promises";
 import { homedir as homedir3 } from "node:os";
-import path11 from "node:path";
+import path12 from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
 // src/internal/lifecycle-host-policy.ts
 import { homedir as homedir2 } from "node:os";
-import path10 from "node:path";
+import path11 from "node:path";
 function resolveLifecycleTarget(target, homeDirectory = homedir2()) {
   if (target.host === "antigravity-cli") {
     throw new StashError(
@@ -9602,19 +9780,19 @@ function resolveLifecycleTarget(target, homeDirectory = homedir2()) {
       return {
         host: target.host,
         scope,
-        root: path10.join(homeDirectory, ".agents", "skills")
+        root: path11.join(homeDirectory, ".agents", "skills")
       };
     case "claude-code":
       return {
         host: target.host,
         scope,
-        root: path10.join(homeDirectory, ".claude", "skills")
+        root: path11.join(homeDirectory, ".claude", "skills")
       };
     case "antigravity-ide":
       return {
         host: target.host,
         scope,
-        root: path10.join(homeDirectory, ".gemini", "config", "skills")
+        root: path11.join(homeDirectory, ".gemini", "config", "skills")
       };
   }
 }
@@ -9695,7 +9873,7 @@ async function snapshotTree(sourceRoot) {
     if (error.failure === "root-unavailable") {
       throw new StashError(
         "skill-unavailable",
-        `Skill directory is unavailable at "${path11.resolve(sourceRoot)}": ${String(error.detail ?? error.message)}`,
+        `Skill directory is unavailable at "${path12.resolve(sourceRoot)}": ${String(error.detail ?? error.message)}`,
         4
       );
     }
@@ -9725,16 +9903,16 @@ async function snapshotTree(sourceRoot) {
   };
 }
 async function copySnapshot(snapshot, destination) {
-  await mkdir2(destination, { recursive: false });
+  await mkdir3(destination, { recursive: false });
   for (const entry of snapshot.entries) {
-    const relative = entry.relativePath.split("/").join(path11.sep);
-    const target = path11.join(destination, relative);
+    const relative = entry.relativePath.split("/").join(path12.sep);
+    const target = path12.join(destination, relative);
     if (entry.kind === "directory") {
-      await mkdir2(target, { recursive: false });
+      await mkdir3(target, { recursive: false });
       continue;
     }
-    const source = path11.join(snapshot.root, relative);
-    const content = await readFile8(source);
+    const source = path12.join(snapshot.root, relative);
+    const content = await readFile9(source);
     if (sha256(content) !== entry.contentHash) {
       throw new StashError(
         "source-changed",
@@ -9742,12 +9920,12 @@ async function copySnapshot(snapshot, destination) {
         4
       );
     }
-    await writeFile3(target, content, { flag: "wx" });
+    await writeFile4(target, content, { flag: "wx" });
   }
 }
 async function pathType(target) {
   try {
-    const info = await lstat6(target);
+    const info = await lstat8(target);
     if (info.isSymbolicLink()) {
       return "link";
     }
@@ -9781,24 +9959,24 @@ function validManagedSkillRecord(value, name) {
     return false;
   }
   const record = value;
-  return record.schemaVersion === STORE_SCHEMA_VERSION && typeof record.skillId === "string" && record.skillId.length > 0 && record.name === name && /^sha256:[0-9a-f]{64}$/iu.test(record.treeHash) && Boolean(record.source) && (record.source.kind === "local-import" || record.source.kind === "standalone-archive") && typeof record.source.location === "string" && path11.isAbsolute(record.source.location) && typeof record.source.importedAt === "string" && (record.source.updatedAt === void 0 || typeof record.source.updatedAt === "string") && validStoredRemoteProvenance(record.source) && Array.isArray(record.deployments) && record.deployments.every(
-    (deployment) => typeof deployment.deploymentId === "string" && deployment.skillId === record.skillId && typeof deployment.targetId === "string" && deployment.targetId === targetIdentity(deployment) && deployment.ownership === "stash" && samePath(deployment.path, path11.join(deployment.root, record.name))
+  return record.schemaVersion === STORE_SCHEMA_VERSION && typeof record.skillId === "string" && record.skillId.length > 0 && record.name === name && /^sha256:[0-9a-f]{64}$/iu.test(record.treeHash) && Boolean(record.source) && (record.source.kind === "local-import" || record.source.kind === "standalone-archive") && typeof record.source.location === "string" && path12.isAbsolute(record.source.location) && typeof record.source.importedAt === "string" && (record.source.updatedAt === void 0 || typeof record.source.updatedAt === "string") && validStoredRemoteProvenance(record.source) && Array.isArray(record.deployments) && record.deployments.every(
+    (deployment) => typeof deployment.deploymentId === "string" && deployment.skillId === record.skillId && typeof deployment.targetId === "string" && deployment.targetId === targetIdentity(deployment) && deployment.ownership === "stash" && samePath(deployment.path, path12.join(deployment.root, record.name))
   );
 }
 async function isPluginContained(source) {
-  let current = path11.dirname(source);
+  let current = path12.dirname(source);
   for (let depth = 0; depth < 12; depth += 1) {
     const markers = [
-      path11.join(current, ".claude-plugin", "plugin.json"),
-      path11.join(current, ".codex-plugin", "plugin.json"),
-      path11.join(current, "plugin.json")
+      path12.join(current, ".claude-plugin", "plugin.json"),
+      path12.join(current, ".codex-plugin", "plugin.json"),
+      path12.join(current, "plugin.json")
     ];
     for (const marker of markers) {
       if (await pathType(marker) !== "missing") {
         return true;
       }
     }
-    const parent = path11.dirname(current);
+    const parent = path12.dirname(current);
     if (parent === current) {
       break;
     }
@@ -9810,22 +9988,22 @@ var StashLifecycleImplementation = class {
   #managedRoot;
   #now;
   #options;
-  #lifecycleHome = path11.resolve(homedir3());
+  #lifecycleHome = path12.resolve(homedir3());
   constructor(managedRoot, now, options) {
-    this.#managedRoot = path11.resolve(managedRoot);
+    this.#managedRoot = path12.resolve(managedRoot);
     this.#now = now;
     this.#options = options;
   }
   #metadataRoot() {
-    return path11.join(this.#managedRoot, ".stash");
+    return path12.join(this.#managedRoot, ".stash");
   }
   #recordPath(name) {
-    return path11.join(this.#metadataRoot(), "records", `${name}.json`);
+    return path12.join(this.#metadataRoot(), "records", `${name}.json`);
   }
   async #ensureRealDirectory(target, label) {
     let type = await pathType(target);
     if (type === "missing") {
-      await mkdir2(target, { recursive: false });
+      await mkdir3(target, { recursive: false });
       type = await pathType(target);
     }
     if (type !== "directory") {
@@ -9847,9 +10025,9 @@ var StashLifecycleImplementation = class {
     const canonicalManaged = await realpath6(this.#managedRoot);
     for (const [target, label] of [
       [this.#metadataRoot(), "Managed metadata root"],
-      [path11.join(this.#metadataRoot(), "records"), "Managed records root"],
-      [path11.join(this.#metadataRoot(), "staging"), "Managed staging root"],
-      [path11.join(this.#metadataRoot(), "journal"), "Managed journal root"]
+      [path12.join(this.#metadataRoot(), "records"), "Managed records root"],
+      [path12.join(this.#metadataRoot(), "staging"), "Managed staging root"],
+      [path12.join(this.#metadataRoot(), "journal"), "Managed journal root"]
     ]) {
       if (await pathType(target) !== "directory") {
         throw new StashError(
@@ -9871,7 +10049,7 @@ var StashLifecycleImplementation = class {
   async #ensureLayout() {
     const managedType = await pathType(this.#managedRoot);
     if (managedType === "missing") {
-      await mkdir2(this.#managedRoot, { recursive: true });
+      await mkdir3(this.#managedRoot, { recursive: true });
     } else if (managedType !== "directory") {
       throw new StashError(
         "unsafe-managed-layout",
@@ -9881,15 +10059,15 @@ var StashLifecycleImplementation = class {
     }
     await this.#ensureRealDirectory(this.#metadataRoot(), "Managed metadata root");
     await this.#ensureRealDirectory(
-      path11.join(this.#metadataRoot(), "records"),
+      path12.join(this.#metadataRoot(), "records"),
       "Managed records root"
     );
     await this.#ensureRealDirectory(
-      path11.join(this.#metadataRoot(), "staging"),
+      path12.join(this.#metadataRoot(), "staging"),
       "Managed staging root"
     );
     await this.#ensureRealDirectory(
-      path11.join(this.#metadataRoot(), "journal"),
+      path12.join(this.#metadataRoot(), "journal"),
       "Managed journal root"
     );
     await this.#assertManagedLayout();
@@ -9911,7 +10089,7 @@ var StashLifecycleImplementation = class {
     if (metadataType === "missing") {
       return false;
     }
-    const recordsRoot = path11.join(metadataRoot, "records");
+    const recordsRoot = path12.join(metadataRoot, "records");
     if (metadataType !== "directory" || await pathType(recordsRoot) !== "directory") {
       throw new StashError(
         "unsafe-managed-layout",
@@ -9932,7 +10110,7 @@ var StashLifecycleImplementation = class {
     return true;
   }
   #journalPath(operationId) {
-    return path11.join(this.#metadataRoot(), "journal", `${operationId}.json`);
+    return path12.join(this.#metadataRoot(), "journal", `${operationId}.json`);
   }
   async #writeJournal(journal) {
     const finalPath = this.#journalPath(journal.operationId);
@@ -9944,14 +10122,14 @@ var StashLifecycleImplementation = class {
         3
       );
     }
-    const temporaryPath = `${finalPath}.${randomUUID3()}.tmp`;
-    await writeFile3(temporaryPath, `${JSON.stringify(journal, null, 2)}
+    const temporaryPath = `${finalPath}.${randomUUID4()}.tmp`;
+    await writeFile4(temporaryPath, `${JSON.stringify(journal, null, 2)}
 `, {
       encoding: "utf8",
       flag: "wx"
     });
     try {
-      await rename3(temporaryPath, finalPath);
+      await rename4(temporaryPath, finalPath);
     } catch (error) {
       await unlink(temporaryPath).catch(() => void 0);
       throw error;
@@ -9963,7 +10141,7 @@ var StashLifecycleImplementation = class {
     journal.stage = stage;
   }
   #updateDiscardPath(journal) {
-    return journal.discardPath ?? path11.join(
+    return journal.discardPath ?? path12.join(
       this.#metadataRoot(),
       "staging",
       `update-${journal.operationId}-discard`
@@ -9982,26 +10160,26 @@ var StashLifecycleImplementation = class {
       "commit-discarded",
       "cleanup-authorized"
     ]);
-    if (journal.schemaVersion !== 1 || journal.kind !== "managed-update" || !/^[0-9a-f-]{36}$/iu.test(journal.operationId) || !stages.has(journal.stage) || !NAME_PATTERN2.test(journal.name) || typeof journal.skillId !== "string" || journal.skillId.length === 0 || !/^sha256:[0-9a-f]{64}$/iu.test(journal.oldTreeHash) || !/^sha256:[0-9a-f]{64}$/iu.test(journal.newTreeHash) || journal.oldTreeHash === journal.newTreeHash || typeof journal.createdAt !== "string" || typeof journal.managedPath !== "string" || typeof journal.stagePath !== "string" || typeof journal.backupPath !== "string" || journal.discardPath !== void 0 && typeof journal.discardPath !== "string" || !path11.isAbsolute(journal.managedPath) || !path11.isAbsolute(journal.stagePath) || !path11.isAbsolute(journal.backupPath) || journal.discardPath !== void 0 && !path11.isAbsolute(journal.discardPath)) {
+    if (journal.schemaVersion !== 1 || journal.kind !== "managed-update" || !/^[0-9a-f-]{36}$/iu.test(journal.operationId) || !stages.has(journal.stage) || !NAME_PATTERN2.test(journal.name) || typeof journal.skillId !== "string" || journal.skillId.length === 0 || !/^sha256:[0-9a-f]{64}$/iu.test(journal.oldTreeHash) || !/^sha256:[0-9a-f]{64}$/iu.test(journal.newTreeHash) || journal.oldTreeHash === journal.newTreeHash || typeof journal.createdAt !== "string" || typeof journal.managedPath !== "string" || typeof journal.stagePath !== "string" || typeof journal.backupPath !== "string" || journal.discardPath !== void 0 && typeof journal.discardPath !== "string" || !path12.isAbsolute(journal.managedPath) || !path12.isAbsolute(journal.stagePath) || !path12.isAbsolute(journal.backupPath) || journal.discardPath !== void 0 && !path12.isAbsolute(journal.discardPath)) {
       throw new StashError(
         "invalid-lifecycle-journal",
         `Invalid or unsafe managed update journal "${journalPath}".`,
         5
       );
     }
-    const stagingRoot = path11.join(this.#metadataRoot(), "staging");
+    const stagingRoot = path12.join(this.#metadataRoot(), "staging");
     if (!samePath(
       journal.managedPath,
-      path11.join(this.#managedRoot, journal.name)
+      path12.join(this.#managedRoot, journal.name)
     ) || !samePath(
       journal.stagePath,
-      path11.join(stagingRoot, `update-${journal.operationId}-next`)
+      path12.join(stagingRoot, `update-${journal.operationId}-next`)
     ) || !samePath(
       journal.backupPath,
-      path11.join(stagingRoot, `update-${journal.operationId}-previous`)
+      path12.join(stagingRoot, `update-${journal.operationId}-previous`)
     ) || !samePath(
       this.#updateDiscardPath(journal),
-      path11.join(stagingRoot, `update-${journal.operationId}-discard`)
+      path12.join(stagingRoot, `update-${journal.operationId}-discard`)
     )) {
       throw new StashError(
         "invalid-lifecycle-journal",
@@ -10040,7 +10218,7 @@ var StashLifecycleImplementation = class {
         4
       );
     }
-    await rename3(source, destination);
+    await rename4(source, destination);
     const destinationHash = await this.#journalTreeHash(destination, label);
     if (destinationHash !== expectedTreeHash) {
       throw new StashError(
@@ -10217,7 +10395,7 @@ var StashLifecycleImplementation = class {
         "Uncommitted managed update"
       );
       await this.#advanceJournal(journal, "rollback-discarded");
-      await rename3(journal.backupPath, journal.managedPath);
+      await rename4(journal.backupPath, journal.managedPath);
       restoredHash = await this.#journalTreeHash(
         journal.managedPath,
         "Restored managed tree"
@@ -10230,7 +10408,7 @@ var StashLifecycleImplementation = class {
           4
         );
       }
-      await rename3(journal.backupPath, journal.managedPath);
+      await rename4(journal.backupPath, journal.managedPath);
       restoredHash = await this.#journalTreeHash(
         journal.managedPath,
         "Restored managed tree"
@@ -10297,23 +10475,23 @@ var StashLifecycleImplementation = class {
       "record-tombstoned",
       "cleanup-authorized"
     ]);
-    if (journal.schemaVersion !== 1 || journal.kind !== "managed-uninstall" || !/^[0-9a-f-]{36}$/iu.test(journal.operationId) || !stages.has(journal.stage) || !NAME_PATTERN2.test(journal.name) || typeof journal.skillId !== "string" || journal.skillId.length === 0 || !/^sha256:[0-9a-f]{64}$/iu.test(journal.treeHash) || !/^sha256:[0-9a-f]{64}$/iu.test(journal.recordHash) || typeof journal.managedExisted !== "boolean" || typeof journal.createdAt !== "string" || !path11.isAbsolute(journal.managedPath) || !path11.isAbsolute(journal.recordPath) || !path11.isAbsolute(journal.treeTombstone) || !path11.isAbsolute(journal.recordTombstone)) {
+    if (journal.schemaVersion !== 1 || journal.kind !== "managed-uninstall" || !/^[0-9a-f-]{36}$/iu.test(journal.operationId) || !stages.has(journal.stage) || !NAME_PATTERN2.test(journal.name) || typeof journal.skillId !== "string" || journal.skillId.length === 0 || !/^sha256:[0-9a-f]{64}$/iu.test(journal.treeHash) || !/^sha256:[0-9a-f]{64}$/iu.test(journal.recordHash) || typeof journal.managedExisted !== "boolean" || typeof journal.createdAt !== "string" || !path12.isAbsolute(journal.managedPath) || !path12.isAbsolute(journal.recordPath) || !path12.isAbsolute(journal.treeTombstone) || !path12.isAbsolute(journal.recordTombstone)) {
       throw new StashError(
         "invalid-lifecycle-journal",
         `Invalid or unsafe managed uninstall journal "${journalPath}".`,
         5
       );
     }
-    const stagingRoot = path11.join(this.#metadataRoot(), "staging");
+    const stagingRoot = path12.join(this.#metadataRoot(), "staging");
     if (!samePath(
       journal.managedPath,
-      path11.join(this.#managedRoot, journal.name)
+      path12.join(this.#managedRoot, journal.name)
     ) || !samePath(journal.recordPath, this.#recordPath(journal.name)) || !samePath(
       journal.treeTombstone,
-      path11.join(stagingRoot, `uninstall-${journal.operationId}-tree`)
+      path12.join(stagingRoot, `uninstall-${journal.operationId}-tree`)
     ) || !samePath(
       journal.recordTombstone,
-      path11.join(
+      path12.join(
         stagingRoot,
         `uninstall-${journal.operationId}-record.json`
       )
@@ -10338,7 +10516,7 @@ var StashLifecycleImplementation = class {
       );
     }
     try {
-      const source = await readFile8(target, "utf8");
+      const source = await readFile9(target, "utf8");
       const parsed = JSON.parse(source);
       if (!validManagedSkillRecord(parsed, journal.name) || parsed.skillId !== journal.skillId || parsed.treeHash !== journal.treeHash || parsed.deployments.length !== 0 || sha256(source) !== journal.recordHash) {
         throw new Error("record identity or content changed");
@@ -10361,7 +10539,7 @@ var StashLifecycleImplementation = class {
       );
     }
     await this.#journalRecordHash(journal, source, label);
-    await rename3(source, destination);
+    await rename4(source, destination);
     await this.#journalRecordHash(journal, destination, label);
   }
   async #removeAuthorizedUninstallPath(journal, target, kind) {
@@ -10537,16 +10715,16 @@ var StashLifecycleImplementation = class {
       "archive-committed",
       "cleanup-authorized"
     ]);
-    if (journal.schemaVersion !== 2 || !/^[0-9a-f-]{36}$/iu.test(journal.operationId) || !stages.has(journal.stage) || !NAME_PATTERN2.test(journal.name) || !/^sha256:[0-9a-f]{64}$/iu.test(journal.treeHash) || typeof journal.managedExistedBefore !== "boolean" || typeof journal.createdAt !== "string" || typeof journal.source !== "string" || typeof journal.tombstone !== "string" || typeof journal.managedPath !== "string" || !path11.isAbsolute(journal.source) || !path11.isAbsolute(journal.tombstone) || !path11.isAbsolute(journal.managedPath)) {
+    if (journal.schemaVersion !== 2 || !/^[0-9a-f-]{36}$/iu.test(journal.operationId) || !stages.has(journal.stage) || !NAME_PATTERN2.test(journal.name) || !/^sha256:[0-9a-f]{64}$/iu.test(journal.treeHash) || typeof journal.managedExistedBefore !== "boolean" || typeof journal.createdAt !== "string" || typeof journal.source !== "string" || typeof journal.tombstone !== "string" || typeof journal.managedPath !== "string" || !path12.isAbsolute(journal.source) || !path12.isAbsolute(journal.tombstone) || !path12.isAbsolute(journal.managedPath)) {
       throw new StashError(
         "invalid-lifecycle-journal",
         `Invalid or unsafe lifecycle journal "${journalPath}".`,
         5
       );
     }
-    const expectedManagedPath = path11.join(this.#managedRoot, journal.name);
-    const expectedTombstoneParent = path11.dirname(path11.dirname(journal.source));
-    const expectedTombstone = path11.join(
+    const expectedManagedPath = path12.join(this.#managedRoot, journal.name);
+    const expectedTombstoneParent = path12.dirname(path12.dirname(journal.source));
+    const expectedTombstone = path12.join(
       expectedTombstoneParent,
       `.stash-archive-${journal.name}-${journal.operationId}`
     );
@@ -10621,23 +10799,23 @@ var StashLifecycleImplementation = class {
           4
         );
       }
-      await rename3(journal.tombstone, journal.source);
+      await rename4(journal.tombstone, journal.source);
     }
     await this.#removeIncompleteManaged(journal);
     await unlink(journalPath);
   }
   async #recoverJournals() {
-    const journalRoot = path11.join(this.#metadataRoot(), "journal");
-    const files = (await readdir4(journalRoot)).filter((name) => name.endsWith(".json")).sort((left, right) => left.localeCompare(right, "en"));
+    const journalRoot = path12.join(this.#metadataRoot(), "journal");
+    const files = (await readdir5(journalRoot)).filter((name) => name.endsWith(".json")).sort((left, right) => left.localeCompare(right, "en"));
     for (const file of files) {
-      const journalPath = path11.join(journalRoot, file);
+      const journalPath = path12.join(journalRoot, file);
       let journal;
       try {
         if (await pathType(journalPath) !== "file") {
           throw new Error("journal is not a real file");
         }
         journal = JSON.parse(
-          await readFile8(journalPath, "utf8")
+          await readFile9(journalPath, "utf8")
         );
       } catch (error) {
         throw new StashError(
@@ -10662,12 +10840,12 @@ var StashLifecycleImplementation = class {
   async #readLockOwner(lockPath) {
     let owner;
     try {
-      const ownerPath = path11.join(lockPath, "owner.json");
+      const ownerPath = path12.join(lockPath, "owner.json");
       if (await pathType(ownerPath) !== "file") {
         throw new Error("lock owner is not a real file");
       }
       owner = JSON.parse(
-        await readFile8(ownerPath, "utf8")
+        await readFile9(ownerPath, "utf8")
       );
     } catch (error) {
       throw new StashError(
@@ -10706,20 +10884,20 @@ var StashLifecycleImplementation = class {
     }
   }
   async #publishLock(lockPath, owner) {
-    const temporaryPath = path11.join(
+    const temporaryPath = path12.join(
       this.#metadataRoot(),
       `.lifecycle-lock-${owner.ownerToken}.tmp`
     );
-    await mkdir2(temporaryPath, { recursive: false });
+    await mkdir3(temporaryPath, { recursive: false });
     try {
-      await writeFile3(
-        path11.join(temporaryPath, "owner.json"),
+      await writeFile4(
+        path12.join(temporaryPath, "owner.json"),
         `${JSON.stringify(owner)}
 `,
         { encoding: "utf8", flag: "wx" }
       );
       try {
-        await rename3(temporaryPath, lockPath);
+        await rename4(temporaryPath, lockPath);
         return true;
       } catch (error) {
         if (await pathType(lockPath) === "directory" || isLockContention(error)) {
@@ -10734,9 +10912,9 @@ var StashLifecycleImplementation = class {
     }
   }
   async #reclaimDeadLock(lockPath) {
-    const guardPath = path11.join(this.#metadataRoot(), "lifecycle.reclaim");
+    const guardPath = path12.join(this.#metadataRoot(), "lifecycle.reclaim");
     try {
-      await mkdir2(guardPath, { recursive: false });
+      await mkdir3(guardPath, { recursive: false });
     } catch (error) {
       if (await pathType(guardPath) === "directory") {
         throw new StashError(
@@ -10766,11 +10944,11 @@ var StashLifecycleImplementation = class {
           4
         );
       }
-      const reclaimedPath = path11.join(
+      const reclaimedPath = path12.join(
         this.#metadataRoot(),
-        `.lifecycle-reclaimed-${owner.ownerToken}-${randomUUID3()}`
+        `.lifecycle-reclaimed-${owner.ownerToken}-${randomUUID4()}`
       );
-      await rename3(lockPath, reclaimedPath);
+      await rename4(lockPath, reclaimedPath);
       const reclaimedOwner = await this.#readLockOwner(reclaimedPath);
       if (reclaimedOwner.ownerToken !== owner.ownerToken) {
         throw new StashError(
@@ -10789,7 +10967,7 @@ var StashLifecycleImplementation = class {
   async #acquireLock(lockPath) {
     const owner = {
       schemaVersion: 1,
-      ownerToken: randomUUID3(),
+      ownerToken: randomUUID4(),
       pid: process.pid,
       createdAt: new Date(this.#now()).toISOString()
     };
@@ -10829,15 +11007,15 @@ var StashLifecycleImplementation = class {
   }
   async #withLock(operation) {
     await this.#ensureLayout();
-    const lockPath = path11.join(this.#metadataRoot(), "lifecycle.lock");
+    const lockPath = path12.join(this.#metadataRoot(), "lifecycle.lock");
     const owner = await this.#acquireLock(lockPath);
     try {
       await this.#assertManagedLayout();
-      const revision2 = path11.join(this.#metadataRoot(), "revision");
-      const temporary = `${revision2}.${randomUUID3()}.tmp`;
-      await writeFile3(temporary, randomUUID3(), { encoding: "utf8", flag: "wx" });
+      const revision2 = path12.join(this.#metadataRoot(), "revision");
+      const temporary = `${revision2}.${randomUUID4()}.tmp`;
+      await writeFile4(temporary, randomUUID4(), { encoding: "utf8", flag: "wx" });
       try {
-        await rename3(temporary, revision2);
+        await rename4(temporary, revision2);
       } catch (error) {
         await recyclePath(temporary).catch(() => void 0);
         throw error;
@@ -10938,6 +11116,54 @@ var StashLifecycleImplementation = class {
       return result("keywords-updated", keywords);
     });
   }
+  /**
+   * Registers or replaces a skill's one representative example. Files are
+   * copied into the managed store; the source files and catalogs are untouched.
+   */
+  async setExample(request) {
+    const named = ["before", "after", "result", "reference"].filter((role) => request[role] !== void 0).map((role) => [role, request[role]]);
+    const kind = kindOf(named.map(([role]) => role));
+    if (!/^[a-z0-9][a-z0-9._-]*:.+$/u.test(request.ref) || !/^sha256:[a-f0-9]{64}$/u.test(request.contentHash) || !kind) {
+      throw new StashError("invalid-argument", "example set requires an exact ref, --expected-hash, and either --before with --after, --result, or --reference.", 2);
+    }
+    validateLine(request.request, "Request", MAX_REQUEST_LENGTH);
+    validateLine(request.source, "Source", MAX_SOURCE_LENGTH);
+    const current = async () => {
+      const catalog = await createStashCatalog({ ...this.#options, managedRoot: this.#managedRoot });
+      const selected = await catalog.read({ ref: request.ref, expectedHash: request.contentHash });
+      if (selected.status !== "ok") throw new StashError(selected.status, "An example requires the current, readable SKILL.md content hash.", 3);
+    };
+    await current();
+    const loaded = await Promise.all(named.map(([role, file]) => loadAsset(role, file)));
+    await readExamples(this.#managedRoot);
+    await safeAssetsDirectory(this.#managedRoot);
+    return this.#withLock(async () => {
+      await current();
+      const assets = [];
+      for (const item of loaded) assets.push(await saveAsset(this.#managedRoot, item));
+      const data = await readExamples(this.#managedRoot);
+      data.examples[request.ref] = {
+        skillHash: request.contentHash,
+        ...request.request ? { request: request.request } : {},
+        ...request.source ? { source: request.source } : {},
+        assets
+      };
+      await writeExamples(this.#managedRoot, data);
+      return { status: "example-set", ref: request.ref, kind };
+    });
+  }
+  /** Works for any ref, including skills that were removed or quarantined. */
+  async removeExample(request) {
+    if (!Object.hasOwn((await readExamples(this.#managedRoot)).examples, request.ref)) return { status: "unchanged", ref: request.ref };
+    await safeAssetsDirectory(this.#managedRoot);
+    return this.#withLock(async () => {
+      const data = await readExamples(this.#managedRoot);
+      if (!Object.hasOwn(data.examples, request.ref)) return { status: "unchanged", ref: request.ref };
+      delete data.examples[request.ref];
+      await writeExamples(this.#managedRoot, data);
+      return { status: "example-removed", ref: request.ref };
+    });
+  }
   // Errors (a busy lock, a catalog changing mid-read) propagate: guessing
   // "not findable" would store phrases that search already finds.
   async #finds(catalog, text, ref) {
@@ -10966,7 +11192,7 @@ var StashLifecycleImplementation = class {
       if (type !== "file") {
         throw new Error("lifecycle record is not a real file");
       }
-      const parsed = JSON.parse(await readFile8(recordPath, "utf8"));
+      const parsed = JSON.parse(await readFile9(recordPath, "utf8"));
       if (!validManagedSkillRecord(parsed, name)) {
         throw new Error("invalid lifecycle record shape");
       }
@@ -10993,14 +11219,14 @@ var StashLifecycleImplementation = class {
         3
       );
     }
-    const temporaryPath = `${finalPath}.${randomUUID3()}.tmp`;
-    await writeFile3(temporaryPath, `${JSON.stringify(record, null, 2)}
+    const temporaryPath = `${finalPath}.${randomUUID4()}.tmp`;
+    await writeFile4(temporaryPath, `${JSON.stringify(record, null, 2)}
 `, {
       encoding: "utf8",
       flag: "wx"
     });
     try {
-      await rename3(temporaryPath, finalPath);
+      await rename4(temporaryPath, finalPath);
     } catch (error) {
       await unlink(temporaryPath).catch(() => void 0);
       throw error;
@@ -11089,11 +11315,11 @@ var StashLifecycleImplementation = class {
   async #canonicalHostRoot(root, create, allowMissing = false) {
     let type = await pathType(root);
     if (type === "missing" && create) {
-      await mkdir2(root, { recursive: true });
+      await mkdir3(root, { recursive: true });
       type = await pathType(root);
     }
     if (type === "missing" && allowMissing) {
-      return path11.resolve(root);
+      return path12.resolve(root);
     }
     if (type !== "directory") {
       throw new StashError(
@@ -11128,7 +11354,7 @@ var StashLifecycleImplementation = class {
         2
       );
     }
-    const managedPath = path11.join(this.#managedRoot, metadata.name);
+    const managedPath = path12.join(this.#managedRoot, metadata.name);
     const existingType = await pathType(managedPath);
     if (existingType !== "missing") {
       if (existingType !== "directory") {
@@ -11160,7 +11386,7 @@ var StashLifecycleImplementation = class {
         3
       );
     }
-    const stage = path11.join(this.#metadataRoot(), "staging", randomUUID3());
+    const stage = path12.join(this.#metadataRoot(), "staging", randomUUID4());
     let committed = false;
     try {
       await copySnapshot(snapshot, stage);
@@ -11175,7 +11401,7 @@ var StashLifecycleImplementation = class {
       const timestamp = new Date(this.#now()).toISOString();
       const record = {
         schemaVersion: STORE_SCHEMA_VERSION,
-        skillId: randomUUID3(),
+        skillId: randomUUID4(),
         name: metadata.name,
         treeHash: snapshot.treeHash,
         source: {
@@ -11191,7 +11417,7 @@ var StashLifecycleImplementation = class {
         deployments: [],
         lastValidatedAt: timestamp
       };
-      await rename3(stage, managedPath);
+      await rename4(stage, managedPath);
       committed = true;
       try {
         await this.#writeRecord(record);
@@ -11211,7 +11437,7 @@ var StashLifecycleImplementation = class {
   async install(request) {
     return this.#withLock(async () => {
       const stored = await this.#storeSource(
-        path11.resolve(request.source),
+        path12.resolve(request.source),
         "local-import",
         request.sourceUrl,
         request.revision,
@@ -11236,11 +11462,11 @@ var StashLifecycleImplementation = class {
           2
         );
       }
-      const source = path11.resolve(request.source);
+      const source = path12.resolve(request.source);
       await this.#assertSourceBoundary(source);
       const snapshot = await snapshotTree(source);
       const metadata = parseSkillMetadata(snapshot);
-      const managedPath = path11.join(this.#managedRoot, metadata.name);
+      const managedPath = path12.join(this.#managedRoot, metadata.name);
       const record = await this.#readRecord(metadata.name);
       if (!record) {
         throw new StashError(
@@ -11421,18 +11647,18 @@ var StashLifecycleImplementation = class {
         await this.#writeRecord(updatedRecord);
         return resultFor("metadata-updated");
       }
-      const operationId = randomUUID3();
-      const stagePath = path11.join(
+      const operationId = randomUUID4();
+      const stagePath = path12.join(
         this.#metadataRoot(),
         "staging",
         `update-${operationId}-next`
       );
-      const backupPath = path11.join(
+      const backupPath = path12.join(
         this.#metadataRoot(),
         "staging",
         `update-${operationId}-previous`
       );
-      const discardPath = path11.join(
+      const discardPath = path12.join(
         this.#metadataRoot(),
         "staging",
         `update-${operationId}-discard`
@@ -11465,7 +11691,7 @@ var StashLifecycleImplementation = class {
         }
         await this.#advanceJournal(journal, "stage-ready");
         await this.#assertUpdateCommitBoundary(record, managedPath);
-        await rename3(managedPath, backupPath);
+        await rename4(managedPath, backupPath);
         const backupSnapshot = await snapshotTree(backupPath);
         if (backupSnapshot.treeHash !== record.treeHash) {
           throw new StashError(
@@ -11475,7 +11701,7 @@ var StashLifecycleImplementation = class {
           );
         }
         await this.#advanceJournal(journal, "old-tombstoned");
-        await rename3(stagePath, managedPath);
+        await rename4(stagePath, managedPath);
         await this.#advanceJournal(journal, "new-committed");
         const committedSnapshot = await snapshotTree(managedPath);
         if (committedSnapshot.treeHash !== snapshot.treeHash) {
@@ -11550,10 +11776,10 @@ var StashLifecycleImplementation = class {
         false
       );
       const looksLikeName = NAME_PATTERN2.test(request.source);
-      const source = path11.resolve(
-        looksLikeName ? path11.join(resolvedTarget.root, request.source) : request.source
+      const source = path12.resolve(
+        looksLikeName ? path12.join(resolvedTarget.root, request.source) : request.source
       );
-      if (!samePath(path11.dirname(source), resolvedTarget.root)) {
+      if (!samePath(path12.dirname(source), resolvedTarget.root)) {
         throw new StashError(
           "unsafe-archive-source",
           `Archive source must be an exact standalone child of the selected host root "${resolvedTarget.root}".`,
@@ -11570,7 +11796,7 @@ var StashLifecycleImplementation = class {
       await this.#assertSourceBoundary(source);
       const sourceSnapshot = await snapshotTree(source);
       const metadata = parseSkillMetadata(sourceSnapshot);
-      const managedPath = path11.join(this.#managedRoot, metadata.name);
+      const managedPath = path12.join(this.#managedRoot, metadata.name);
       const existingRecord = await this.#readRecord(metadata.name);
       const managedType = await pathType(managedPath);
       const selectedTargetId = targetIdentity(resolvedTarget);
@@ -11600,10 +11826,10 @@ var StashLifecycleImplementation = class {
         );
       }
       const managedExistedBefore = managedType !== "missing" || existingRecord !== void 0;
-      const tombstoneParent = path11.dirname(resolvedTarget.root);
-      await mkdir2(tombstoneParent, { recursive: true });
-      const operationId = randomUUID3();
-      const tombstone = path11.join(
+      const tombstoneParent = path12.dirname(resolvedTarget.root);
+      await mkdir3(tombstoneParent, { recursive: true });
+      const operationId = randomUUID4();
+      const tombstone = path12.join(
         tombstoneParent,
         `.stash-archive-${metadata.name}-${operationId}`
       );
@@ -11638,7 +11864,7 @@ var StashLifecycleImplementation = class {
           );
         }
         await this.#advanceJournal(journal, "managed-committed");
-        await rename3(source, tombstone);
+        await rename4(source, tombstone);
         await this.#advanceJournal(journal, "source-tombstoned");
         const movedSnapshot = await snapshotTree(tombstone);
         if (movedSnapshot.treeHash !== stored.record.treeHash) {
@@ -11693,7 +11919,7 @@ var StashLifecycleImplementation = class {
           4
         );
       }
-      const managedPath = path11.join(this.#managedRoot, request.name);
+      const managedPath = path12.join(this.#managedRoot, request.name);
       const managedSnapshot = await snapshotTree(managedPath);
       if (managedSnapshot.treeHash !== record.treeHash) {
         throw new StashError(
@@ -11704,7 +11930,7 @@ var StashLifecycleImplementation = class {
       }
       const target = resolveLifecycleTarget(request.target, this.#lifecycleHome);
       target.root = await this.#canonicalHostRoot(target.root, true);
-      const deploymentPath = path11.join(target.root, request.name);
+      const deploymentPath = path12.join(target.root, request.name);
       const targetId = targetIdentity(target);
       const existing = await pathType(deploymentPath);
       const tracked = record.deployments.find(
@@ -11732,9 +11958,9 @@ var StashLifecycleImplementation = class {
           3
         );
       }
-      const stage = path11.join(
-        path11.dirname(target.root),
-        `.stash-deploy-${record.name}-${randomUUID3()}`
+      const stage = path12.join(
+        path12.dirname(target.root),
+        `.stash-deploy-${record.name}-${randomUUID4()}`
       );
       let committed = false;
       try {
@@ -11747,10 +11973,10 @@ var StashLifecycleImplementation = class {
             4
           );
         }
-        await rename3(stage, deploymentPath);
+        await rename4(stage, deploymentPath);
         committed = true;
         const deployment = {
-          deploymentId: randomUUID3(),
+          deploymentId: randomUUID4(),
           skillId: record.skillId,
           targetId,
           host: target.host,
@@ -11795,7 +12021,7 @@ var StashLifecycleImplementation = class {
     });
   }
   async #deactivateDeployment(record, managedPath, target) {
-    const deploymentPath = path11.join(target.root, record.name);
+    const deploymentPath = path12.join(target.root, record.name);
     const targetId = targetIdentity(target);
     const deployment = record.deployments.find(
       (candidate) => samePath(candidate.path, deploymentPath) && candidate.targetId === targetId
@@ -11838,15 +12064,15 @@ var StashLifecycleImplementation = class {
         3
       );
     }
-    const tombstone = path11.join(
-      path11.dirname(target.root),
-      `.stash-deactivate-${record.name}-${randomUUID3()}`
+    const tombstone = path12.join(
+      path12.dirname(target.root),
+      `.stash-deactivate-${record.name}-${randomUUID4()}`
     );
-    await rename3(deploymentPath, tombstone);
+    await rename4(deploymentPath, tombstone);
     try {
       const movedSnapshot = await snapshotTree(tombstone);
       if (movedSnapshot.treeHash !== deployment.treeHash) {
-        await rename3(tombstone, deploymentPath);
+        await rename4(tombstone, deploymentPath);
         throw new StashError(
           "deployment-drift",
           `Deployment changed during deactivation and was restored: "${deploymentPath}".`,
@@ -11862,7 +12088,7 @@ var StashLifecycleImplementation = class {
         await this.#writeRecord(record);
       } catch (error) {
         record.deployments = previousDeployments;
-        await rename3(tombstone, deploymentPath).catch(() => void 0);
+        await rename4(tombstone, deploymentPath).catch(() => void 0);
         throw error;
       }
       let warning;
@@ -11882,7 +12108,7 @@ var StashLifecycleImplementation = class {
       };
     } catch (error) {
       if (await pathType(tombstone) !== "missing") {
-        await rename3(tombstone, deploymentPath).catch(() => void 0);
+        await rename4(tombstone, deploymentPath).catch(() => void 0);
       }
       throw error;
     }
@@ -11897,7 +12123,7 @@ var StashLifecycleImplementation = class {
           4
         );
       }
-      const managedPath = path11.join(this.#managedRoot, request.name);
+      const managedPath = path12.join(this.#managedRoot, request.name);
       const target = resolveLifecycleTarget(request.target, this.#lifecycleHome);
       target.root = await this.#canonicalHostRoot(target.root, false, true);
       return this.#deactivateDeployment(record, managedPath, target);
@@ -11920,7 +12146,7 @@ var StashLifecycleImplementation = class {
           3
         );
       }
-      const managedPath = path11.join(this.#managedRoot, record.name);
+      const managedPath = path12.join(this.#managedRoot, record.name);
       const managedType = await pathType(managedPath);
       if (managedType !== "missing" && managedType !== "directory") {
         throw new StashError(
@@ -11940,10 +12166,10 @@ var StashLifecycleImplementation = class {
           );
         }
       }
-      const operationId = randomUUID3();
+      const operationId = randomUUID4();
       const recordPath = this.#recordPath(record.name);
-      const recordSource = await readFile8(recordPath, "utf8");
-      const stagingRoot = path11.join(this.#metadataRoot(), "staging");
+      const recordSource = await readFile9(recordPath, "utf8");
+      const stagingRoot = path12.join(this.#metadataRoot(), "staging");
       const journal = {
         schemaVersion: 1,
         kind: "managed-uninstall",
@@ -11956,11 +12182,11 @@ var StashLifecycleImplementation = class {
         managedExisted,
         managedPath,
         recordPath,
-        treeTombstone: path11.join(
+        treeTombstone: path12.join(
           stagingRoot,
           `uninstall-${operationId}-tree`
         ),
-        recordTombstone: path11.join(
+        recordTombstone: path12.join(
           stagingRoot,
           `uninstall-${operationId}-record.json`
         ),
@@ -11971,7 +12197,7 @@ var StashLifecycleImplementation = class {
       let committed = false;
       try {
         const commitRecord = await this.#readRecord(record.name);
-        if (!commitRecord || !isDeepStrictEqual(commitRecord, record) || sha256(await readFile8(recordPath, "utf8")) !== journal.recordHash) {
+        if (!commitRecord || !isDeepStrictEqual(commitRecord, record) || sha256(await readFile9(recordPath, "utf8")) !== journal.recordHash) {
           throw new StashError(
             "managed-version-conflict",
             `Managed skill "${record.name}" changed before uninstall could commit.`,
@@ -11995,7 +12221,7 @@ var StashLifecycleImplementation = class {
               3
             );
           }
-          await rename3(managedPath, journal.treeTombstone);
+          await rename4(managedPath, journal.treeTombstone);
           await this.#advanceJournal(journal, "tree-tombstoned");
           const movedTreeHash = await this.#journalTreeHash(
             journal.treeTombstone,
@@ -12016,7 +12242,7 @@ var StashLifecycleImplementation = class {
           );
         }
         const finalRecord = await this.#readRecord(record.name);
-        if (!finalRecord || !isDeepStrictEqual(finalRecord, record) || sha256(await readFile8(recordPath, "utf8")) !== journal.recordHash) {
+        if (!finalRecord || !isDeepStrictEqual(finalRecord, record) || sha256(await readFile9(recordPath, "utf8")) !== journal.recordHash) {
           throw new StashError(
             "managed-version-conflict",
             `Managed metadata for "${record.name}" changed during uninstall.`,
@@ -12030,7 +12256,7 @@ var StashLifecycleImplementation = class {
             3
           );
         }
-        await rename3(recordPath, journal.recordTombstone);
+        await rename4(recordPath, journal.recordTombstone);
         await this.#advanceJournal(journal, "record-tombstoned");
         await this.#journalRecordHash(
           journal,
@@ -12069,6 +12295,16 @@ var StashLifecycleImplementation = class {
       } catch (error) {
         warning = `${warning ?? ""} Classification cleanup needs review: ${String(error)}`.trim();
       }
+      try {
+        const examples = await readExamples(this.#managedRoot);
+        const ref = `managed:${record.name}`;
+        if (Object.hasOwn(examples.examples, ref)) {
+          delete examples.examples[ref];
+          await writeExamples(this.#managedRoot, examples);
+        }
+      } catch (error) {
+        warning = `${warning ?? ""} Example cleanup needs review: ${String(error)}`.trim();
+      }
       return {
         status: "uninstalled",
         name: record.name,
@@ -12080,7 +12316,7 @@ var StashLifecycleImplementation = class {
     });
   }
   async status(request = {}) {
-    const recordsRoot = path11.join(this.#metadataRoot(), "records");
+    const recordsRoot = path12.join(this.#metadataRoot(), "records");
     let names;
     const hasRecordsRoot = await this.#hasSafeRecordsRoot();
     if (request.name) {
@@ -12089,7 +12325,7 @@ var StashLifecycleImplementation = class {
       names = [];
     } else {
       try {
-        names = (await readdir4(recordsRoot)).filter((name) => name.endsWith(".json")).map((name) => name.slice(0, -".json".length)).sort((left, right) => left.localeCompare(right, "en"));
+        names = (await readdir5(recordsRoot)).filter((name) => name.endsWith(".json")).map((name) => name.slice(0, -".json".length)).sort((left, right) => left.localeCompare(right, "en"));
       } catch (error) {
         const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
         if (code === "ENOENT") {
@@ -12105,7 +12341,7 @@ var StashLifecycleImplementation = class {
       if (!record) {
         continue;
       }
-      const managedPath = path11.join(this.#managedRoot, name);
+      const managedPath = path12.join(this.#managedRoot, name);
       const managedType = await pathType(managedPath);
       let storeState = managedType === "missing" ? "missing" : "stored";
       let storeIntegrity = managedType === "directory" ? "unknown" : managedType === "missing" ? "unknown" : "drifted";
@@ -12205,12 +12441,12 @@ var StashLifecycleImplementation = class {
 async function createStashLifecycle(options = {}) {
   const effectiveOptions = options.catalogs && !options.managedRoot ? {
     ...options,
-    managedRoot: path11.resolve(
+    managedRoot: path12.resolve(
       process.env.STASH_MANAGED_HOME ?? platformManagedPath()
     )
   } : options;
   const loaded = await loadConfiguration(effectiveOptions);
-  const managedRoot = path11.resolve(
+  const managedRoot = path12.resolve(
     loaded.configuration.managedRoot ?? options.managedRoot ?? platformManagedPath()
   );
   return new StashLifecycleImplementation(
@@ -12225,6 +12461,7 @@ function parseArguments(argv) {
   const [command, ...rest] = argv;
   const positionals = [];
   const flags2 = /* @__PURE__ */ new Map();
+  const bare = /* @__PURE__ */ new Set();
   for (let index = 0; index < rest.length; index += 1) {
     const current = rest[index];
     if (!current) {
@@ -12234,18 +12471,20 @@ function parseArguments(argv) {
       positionals.push(current);
       continue;
     }
-    const [rawName, inlineValue] = current.slice(2).split("=", 2);
-    const name = rawName ?? "";
-    let value = inlineValue;
+    const body = current.slice(2);
+    const equals = body.indexOf("=");
+    const name = equals < 0 ? body : body.slice(0, equals);
+    let value = equals < 0 ? void 0 : body.slice(equals + 1);
     if (value === void 0 && rest[index + 1] !== void 0 && !rest[index + 1]?.startsWith("--")) {
       value = rest[index + 1];
       index += 1;
     }
     const values = flags2.get(name) ?? [];
+    if (value === void 0) bare.add(name);
     values.push(value ?? "true");
     flags2.set(name, values);
   }
-  return { ...command ? { command } : {}, positionals, flags: flags2 };
+  return { ...command ? { command } : {}, positionals, flags: flags2, bare };
 }
 function flag(args, name) {
   return args.flags.get(name)?.at(-1);
@@ -12398,6 +12637,7 @@ function listJson(result, view) {
         ref: match.ref,
         description: match.description,
         ...match.group ? { group: match.group } : {},
+        ...match.example ? { example: match.example } : {},
         source: { label: sourceDisplayName(match.source) }
       }))
     },
@@ -12450,7 +12690,8 @@ Skills on this page (${result.page.size}/${result.total})
 ${scope}
 `);
     }
-    process.stdout.write(`- ${match.name}${view === "compact" ? ` [${match.ref}] \u2014 ${match.description}` : ""}
+    const example = match.example ? ` (example: ${match.example.kind} ${match.example.format})` : "";
+    process.stdout.write(`- ${match.name}${view === "compact" ? ` [${match.ref}] \u2014 ${match.description}${example}` : ""}
 `);
   }
   if (result.page.nextCursor) process.stdout.write(`
@@ -12496,11 +12737,14 @@ Read:
   stash read <ref> [--resource <path>] [--expected-hash <sha256:...>] [--format content|path|json]
   stash refresh [--json]
   stash doctor [--catalog <id>] [--json]
+  stash example show <ref> [--json]
 
 Manage:
   stash install <local-skill-dir> [--source-url <url>] [--revision <sha>] [--repository-path <path>] [--tracking-ref <ref>] [--json]
   stash classify <ref> --expected-hash <sha256:...> --group <category> --purpose <one-line purpose> [--json]
   stash keyword <ref> --expected-hash <sha256:...> [--add <phrase>]... [--remove <phrase>]... [--json]
+  stash example set <ref> --expected-hash <sha256:...> (--before <file> --after <file> | --result <file> | --reference <file>) [--request <one line>] [--source <one line>] [--json]
+  stash example remove <ref> [--json]
   stash update <local-skill-dir> --expected-tree-hash <sha256:...> [--expected-revision <sha>] [--source-url <url>] [--revision <sha>] [--repository-path <path>] [--tracking-ref <ref>] [--json]
   stash archive <standalone-skill-dir|name> --host <host> [--scope user] [--source-url <url>] [--revision <sha>] [--repository-path <path>] [--tracking-ref <ref>] [--json]
   stash activate <name> --host <host> [--scope user] [--json]
@@ -12516,7 +12760,8 @@ Options:
 List defaults to compact cards, 50 per page; pagination never caps the total.
 --text keeps skills containing every term; "quoted phrase" keeps words adjacent. Not semantic search.
 Summary gives complete category counts and the source package count; sources lists the packages.
-Compact cards carry name, ref, purpose, category and source label; use exact for URLs and hashes.
+Compact cards carry name, ref, purpose, category, source label and, when one exists, the example kind and format.
+Example show previews a stored example (images as verified paths, text inline); it never loads or runs the skill.
 Refresh after editing registered folders outside Stash; lifecycle writes invalidate the cache.
 Classification changes only Stash metadata, never skill content or activation.
 No network, secondary LLM, relevance scoring or automatic activation.
@@ -12541,7 +12786,8 @@ async function main() {
     refresh: [],
     doctor: ["catalog"],
     classify: ["expected-hash", "group", "purpose"],
-    keyword: ["expected-hash", "add", "remove"]
+    keyword: ["expected-hash", "add", "remove"],
+    example: ["expected-hash", "before", "after", "result", "reference", "request", "source"]
   };
   if (readFlags[args.command]) rejectUnknownFlags(args, /* @__PURE__ */ new Set([...common, ...readFlags[args.command]]));
   if (["list", "refresh", "doctor"].includes(args.command) && args.positionals.length) {
@@ -12703,6 +12949,56 @@ async function main() {
         if (result.alreadyFindable) process.stdout.write(`already findable, not stored: ${result.alreadyFindable.join(", ")}
 `);
       }
+      return;
+    }
+    case "example": {
+      const [action, ...rest] = args.positionals;
+      const ref = rest.join(" ").trim();
+      const writeFlags = ["expected-hash", "before", "after", "result", "reference", "request", "source"];
+      if (!ref || !["show", "set", "remove"].includes(action ?? "") || action !== "set" && writeFlags.some((name) => args.flags.has(name)) || writeFlags.some((name) => args.bare.has(name) || (args.flags.get(name)?.length ?? 0) > 1)) {
+        throw new StashError("invalid-argument", "Use example show <ref>, example set <ref> ..., or example remove <ref>; each set option takes one value, once.", 2);
+      }
+      if (action === "show") {
+        const result2 = await catalog.example({ ref });
+        if (json) printJson(result2);
+        else {
+          process.stdout.write(`${ref}: ${result2.status}${result2.kind ? ` (${result2.kind})` : ""}${result2.stale ? " \u2014 from an earlier version of this skill" : ""}
+`);
+          if (result2.request) process.stdout.write(`request: ${result2.request}
+`);
+          if (result2.source) process.stdout.write(`source: ${result2.source}
+`);
+          for (const asset of result2.assets ?? []) {
+            const text = (asset.text ?? "").replace(/[\p{Cc}‪-‮⁦-⁩]/gu, (character) => character === "\n" || character === "	" ? character : "\uFFFD");
+            process.stdout.write(`${asset.role}: ${asset.localPath ?? `
+--- text ---
+${text}
+--- end ---`}
+`);
+          }
+        }
+        return;
+      }
+      const lifecycle = await createStashLifecycle(createOptions(args));
+      if (action === "remove") {
+        const result2 = await lifecycle.removeExample({ ref });
+        json ? printJson(result2) : process.stdout.write(`${ref}: ${result2.status}
+`);
+        return;
+      }
+      const optional = (name) => flag(args, name) !== void 0 ? { [name]: flag(args, name) } : {};
+      const result = await lifecycle.setExample({
+        ref,
+        contentHash: flag(args, "expected-hash") ?? "",
+        ...optional("before"),
+        ...optional("after"),
+        ...optional("result"),
+        ...optional("reference"),
+        ...optional("request"),
+        ...optional("source")
+      });
+      json ? printJson(result) : process.stdout.write(`${ref}: ${result.status} (${result.kind})
+`);
       return;
     }
     case "install": {

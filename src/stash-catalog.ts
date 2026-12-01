@@ -1,12 +1,13 @@
-import { readFile, realpath, stat } from "node:fs/promises";
+import { lstat, readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
-import type { CatalogIndex, CatalogRegistration, CreateStashCatalogOptions, DoctorRequest, DoctorResult, ReadRequest, ReadResult, RefreshRequest, RefreshResult, ResolveRequest, ResolveResult, ResolvedSkill, SkillRecord, StashCatalog } from "./types.js";
+import type { CatalogIndex, CatalogRegistration, CreateStashCatalogOptions, DoctorRequest, DoctorResult, ExampleRequest, ExampleResult, ReadRequest, ReadResult, RefreshRequest, RefreshResult, ResolveRequest, ResolveResult, ResolvedSkill, SkillRecord, StashCatalog } from "./types.js";
 import { INDEX_SCHEMA_VERSION, RESULT_SCHEMA_VERSION, StashError } from "./types.js";
 import { loadConfiguration } from "./internal/configuration.js";
 import { scanCatalog, scanSkill } from "./internal/catalog-index.js";
 import { loadSnapshot } from "./internal/catalog-snapshot.js";
 import { projectManagedCopies } from "./internal/managed-projection.js";
 import { classifyIndexes, readClassifications } from "./internal/classification.js";
+import { assetPath, isText, kindOf, mediaTypeOf, readExamples, safeAssetsDirectory } from "./internal/examples.js";
 import { clampPageSize, compactDescription, decodeCursor, encodeCursor, isPathInside, mediaTypeFor, normalizeRelativePath, normalizeSourceIdentity, normalizeSourceUrl, sha256, sha256File, sourceDisplayName } from "./internal/util.js";
 
 const literal = (value: string): string => value.normalize("NFKC").toLocaleLowerCase("und").trim();
@@ -57,6 +58,7 @@ function toListedSkill(record: SkillRecord): ResolvedSkill {
     description: record.purpose ?? compactDescription(record.description),
     ...(record.group ? { group: record.group } : {}),
     ...(record.keywords?.length ? { keywords: record.keywords } : {}),
+    ...(record.example ? { example: record.example } : {}),
     compatibility: record.compatibility, trust: record.trust,
     source: record.source, contentHash: record.contentHash,
     ...(record.managedSkillId ? { managedSkillId: record.managedSkillId } : {}),
@@ -471,6 +473,46 @@ class StashCatalogImplementation implements StashCatalog {
   }
 
 
+  /**
+   * Opens a skill's representative example. The skill must still be readable
+   * (not removed or quarantined); every file is re-verified against its hash.
+   * Preview only: nothing here loads or runs the skill.
+   */
+  async example(request: ExampleRequest): Promise<ExampleResult> {
+    const base = { schemaVersion: RESULT_SCHEMA_VERSION, ref: request.ref } as const;
+    const skill = await this.read({ ref: request.ref });
+    if (skill.status === "quarantined" || skill.status === "not-found") return { ...base, status: skill.status };
+    if (skill.status !== "ok") return { ...base, status: "not-found" };
+    const root = this.#configuration.managedRoot;
+    const examples = (await readExamples(root)).examples;
+    const entry = Object.hasOwn(examples, request.ref) ? examples[request.ref] : undefined;
+    if (!root || !entry) return { ...base, status: "no-example" };
+    const header = {
+      ...base, kind: kindOf(entry.assets.map(asset => asset.role))!,
+      ...(entry.skillHash !== skill.contentHash ? { stale: true } : {}),
+      ...(entry.request ? { request: entry.request } : {}),
+      ...(entry.source ? { source: entry.source } : {}),
+    };
+    const assets: NonNullable<ExampleResult["assets"]> = [];
+    for (const asset of entry.assets) {
+      const file = assetPath(root, asset);
+      let buffer: Buffer;
+      try {
+        const info = await lstat(file);
+        if (!await safeAssetsDirectory(root) || !info.isFile() || info.isSymbolicLink()) return { ...header, status: "assets-missing" };
+        buffer = await readFile(file);
+      } catch { return { ...header, status: "assets-missing" }; }
+      if (sha256(buffer) !== asset.hash) return { ...header, status: "assets-missing" };
+      assets.push({
+        role: asset.role, mediaType: mediaTypeOf(asset.ext)!, contentHash: asset.hash,
+        ...(isText(asset.ext) ? { text: buffer.toString("utf8") } : { localPath: file }),
+      });
+    }
+    // Show the original before the edited result.
+    assets.sort((a, b) => Number(a.role !== "before") - Number(b.role !== "before"));
+    return { ...header, status: "ok", assets };
+  }
+
   async refresh(request: RefreshRequest = {}): Promise<RefreshResult> {
     const selected = this.#selectRegistrations(request.catalogIds);
     // Rebuild the whole snapshot; scope changes only the reported result.
@@ -505,6 +547,9 @@ class StashCatalogImplementation implements StashCatalog {
     }
     const projected = await projectManagedCopies(indexes, this.#configuration.managedRoot);
     const classified = classifyIndexes(projected.indexes, await readClassifications(this.#configuration.managedRoot));
+    await readExamples(this.#configuration.managedRoot).catch((error: unknown) => {
+      classified.warnings.push({ code: "examples-unreadable", message: error instanceof Error ? error.message : String(error) });
+    });
     const records = classified.indexes.flatMap(index => index.records).filter(record => record.trust !== "quarantined");
     for (const result of results) result.warnings = classified.indexes.find(index => index.catalogId === result.catalogId)?.warnings ?? result.warnings;
     return {

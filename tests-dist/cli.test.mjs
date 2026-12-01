@@ -631,3 +631,33 @@ test("keyword stores a confirmed phrase that compact cards never carry", async (
   assert.deepEqual((await cli("exact", exact.ref)).matches[0].keywords, ["로고 시스템"]);
   await assert.rejects(execFileAsync(process.execPath, [bundledCli, "keyword", exact.ref, "--expected-hash", exact.contentHash, "--group", "x", ...common]), (error) => error.code === 2);
 });
+
+test("example set, list marker, show and remove through the bundled CLI", async (t) => {
+  const temp = await mkdtemp(path.join(tmpdir(), "stash-example-test-"));
+  t.after(() => recyclePath(temp));
+  const skill = path.join(temp, "catalog", "media", "pixel-snapper");
+  await mkdir(skill, { recursive: true });
+  await writeFile(path.join(skill, "SKILL.md"), "---\nname: pixel-snapper\ndescription: Snap sprite pixels to a grid.\n---\n\nBody\n");
+  await writeFile(path.join(temp, "in.png"), "png-before");
+  await writeFile(path.join(temp, "out.png"), "png-after");
+  const common = ["--root", path.join(temp, "catalog"), "--cache-dir", path.join(temp, "cache"), "--managed-root", path.join(temp, "managed"), "--json"];
+  const cli = async (...args) => JSON.parse((await execFileAsync(process.execPath, [bundledCli, ...args, ...common])).stdout);
+  const exact = (await cli("exact", "pixel-snapper")).matches[0];
+  assert.equal((await cli("example", "show", exact.ref)).status, "no-example");
+  const stored = await cli("example", "set", exact.ref, "--expected-hash", exact.contentHash,
+    "--before", path.join(temp, "in.png"), "--after", path.join(temp, "out.png"), "--request", "격자를 맞춰줘");
+  assert.deepEqual(stored, { status: "example-set", ref: exact.ref, kind: "before-after" });
+  assert.deepEqual((await cli("list")).matches[0].example, { kind: "before-after", format: "png" });
+  const shown = await cli("example", "show", exact.ref);
+  assert.deepEqual(shown.assets.map((asset) => asset.role), ["before", "after"]);
+  assert.equal(await readFile(shown.assets[1].localPath, "utf8"), "png-after");
+  // show takes no write options; set needs a valid shape.
+  await assert.rejects(execFileAsync(process.execPath, [bundledCli, "example", "show", exact.ref, "--result", "x.png", ...common]), (error) => error.code === 2);
+  await assert.rejects(execFileAsync(process.execPath, [bundledCli, "example", "set", exact.ref, "--expected-hash", exact.contentHash, "--before", path.join(temp, "in.png"), ...common]), (error) => error.code === 2);
+  // Values may contain "=", and a set option without a value is refused.
+  await cli("example", "set", exact.ref, "--expected-hash", exact.contentHash, "--result", path.join(temp, "out.png"), "--request=fix x=1");
+  assert.equal((await cli("example", "show", exact.ref)).request, "fix x=1");
+  await assert.rejects(execFileAsync(process.execPath, [bundledCli, "example", "set", exact.ref, "--expected-hash", exact.contentHash, "--result", path.join(temp, "out.png"), "--request", ...common]), (error) => error.code === 2);
+  assert.equal((await cli("example", "remove", exact.ref)).status, "example-removed");
+  assert.equal((await cli("list")).matches[0].example, undefined);
+});

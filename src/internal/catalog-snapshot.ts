@@ -6,6 +6,7 @@ import type { CatalogIndex, CatalogWarning, SkillRecord, StashConfiguration } fr
 import { INDEX_SCHEMA_VERSION, StashError } from "../types.js";
 import { scanCatalog } from "./catalog-index.js";
 import { classifyIndexes, readClassifications } from "./classification.js";
+import { attachExamples, readExamples } from "./examples.js";
 import { projectManagedCopies } from "./managed-projection.js";
 import { recyclePath } from "./recycle-bin.js";
 import { sha256 } from "./util.js";
@@ -76,10 +77,19 @@ export async function loadSnapshot(configuration: StashConfiguration, cacheDir: 
   }
   const projected = await projectManagedCopies(indexes, configuration.managedRoot);
   const metadata = await readClassifications(configuration.managedRoot);
+  // Only the small example index is read here; example files wait for `example show`.
+  // Examples are optional previews: an unreadable index must not block browsing.
+  const exampleWarnings: CatalogWarning[] = [];
+  const examples = await readExamples(configuration.managedRoot).catch((error: unknown) => {
+    exampleWarnings.push({ code: "examples-unreadable", message: `${error instanceof Error ? error.message : String(error)} Fix or remove the file, then run refresh; cards show no examples until then.` });
+    return { version: 1 as const, examples: {} };
+  });
   const classified = classifyIndexes(projected.indexes, metadata);
+  classified.warnings.push(...exampleWarnings);
+  classified.indexes = attachExamples(classified.indexes, examples);
   const visible = new Set(projected.indexes.flatMap(index => index.records.map(record => record.ref)));
-  const copies = classifyIndexes(indexes.map(index => ({ ...index, records: index.records.filter(record => !visible.has(record.ref)) })), metadata)
-    .indexes.flatMap(index => index.records);
+  const copies = attachExamples(classifyIndexes(indexes.map(index => ({ ...index, records: index.records.filter(record => !visible.has(record.ref)) })), metadata)
+    .indexes, examples).flatMap(index => index.records);
   if (before !== await revision(configuration.managedRoot)) {
     throw new StashError("catalog-changed", "Catalog changed during indexing. Retry the request.", 4);
   }

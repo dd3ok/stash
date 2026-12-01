@@ -5,6 +5,15 @@
 - On Windows, a contended lifecycle lock (EPERM, EACCES or EBUSY on the
   publishing rename, or a lock released while its owner is read) retries once
   and then reports `lifecycle-busy` (exit 4) instead of an unexpected error.
+- Add skill examples: `example set` stores one representative example per ref
+  (`--before`/`--after`, `--result` or `--reference`, with an optional request
+  and source) in the managed store, bound to the SKILL.md hash. Compact cards
+  carry `example: { kind, format }` while it matches the current SKILL.md;
+  `example show` previews it (verified image paths, inline text) without
+  loading or running the skill, and reports `stale`, `assets-missing` or
+  `quarantined`. `example remove` works for any ref; unreferenced example
+  files go to the OS trash. Listing never reads example files. Snapshot index
+  version 6.
 - Add `keyword` to store user-confirmed search phrases on a classified skill
   (one line, 1–40 characters, at most 8). Phrases the current metadata already
   finds are reported and not stored; `--text` searches stored phrases, compact

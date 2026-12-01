@@ -1,7 +1,7 @@
 # CLI contract
 
 Contents: [Retrieval](#retrieval) · [Read and freshness](#read-and-freshness) ·
-[Classify and keywords](#classify) · [Lifecycle contract](#lifecycle-contract)
+[Classify and keywords](#classify) · [Examples](#examples) · [Lifecycle contract](#lifecycle-contract)
 ([preconditions](#common-preconditions), [install](#install), [update](#update),
 [archive/activate/deactivate](#archive-activate-and-deactivate),
 [uninstall](#uninstall), [status](#status)) · [Exit codes](#exit-codes)
@@ -28,7 +28,8 @@ explicit URLs preserve exact provenance matching.
 Result schema 2: `total` is the complete filtered count; `matches` holds this
 page, `page.nextCursor` continues it. Pagination is not a total-result limit.
 List defaults to compact cards (50/page, descriptions up to 240 characters):
-name, ref, purpose, category and source label. `--view summary` returns catalog
+name, ref, purpose, category, source label, and `example` when one matches the
+current SKILL.md. `--view summary` returns catalog
 and category counts plus `sourceCount`; `--view sources` lists source packages.
 Neither accepts a cursor. `--view full` includes source URLs, hashes,
 compatibility and complete counts. `exact` includes the full description.
@@ -72,6 +73,49 @@ the same rules as other fields; compact cards do not show them, `exact` and
 `alreadyFindable` and not stored. Statuses: `keywords-updated`,
 `already-findable`, `unchanged`; a no-op does not invalidate the snapshot.
 Re-classifying and stale classifications keep keywords.
+
+## Examples
+
+One representative example per ref, stored in the managed store and bound to
+the SKILL.md hash it was registered against. The kind follows from the files:
+
+- `--before <file> --after <file>`: `before-after` (an edited original)
+- `--result <file>`: `result` (output for the `--request`)
+- `--reference <file>`: `reference` (the design the skill was modeled on, not
+  skill output)
+
+`example set <ref> --expected-hash <hash> <files> [--request "<one line>"]
+[--source "<one line>"]` requires the current readable SKILL.md. `--request` is
+what was asked (1–500 characters); `--source` says where the example came from
+(1–200 characters); both are one line without control or bidirectional
+override characters. Each option takes one value, once. Files are regular files
+(no links): PNG, GIF, JPEG, WebP up to 8 MiB, `.txt`/`.md` up to 64 KiB without
+NUL bytes; anything else is `invalid-example`. They are copied by content hash;
+source files and catalogs are never changed. Registering again replaces the
+example in one index write, so a refused or failed replacement leaves the
+previous one intact; a refused request does not invalidate the snapshot.
+Result: `example-set` with the derived `kind`.
+
+`example remove <ref>` works for any ref, including removed, moved or
+quarantined skills: `example-removed`, or `unchanged` without invalidating the
+snapshot. Uninstall removes a managed skill's example. Files no example
+references are recycled best-effort; one that cannot be recycled stays in place
+and is retried on the next example write. An unreadable `examples.json` never
+blocks browsing: cards show no examples with an `examples-unreadable` warning
+(also in `doctor`), while `example` commands fail with `invalid-example` until
+it is fixed or removed; then run `refresh`. A linked `.stash/examples`
+directory is refused (`unsafe-managed-layout`) and never written or swept.
+
+Compact cards add `example: { kind, format }` (format `png`, `gif`, `jpg`,
+`webp` or `text`) only while the example matches the current SKILL.md. Listing
+reads the example index, never example files.
+
+`example show <ref>` is a read-only preview: it never loads or runs the skill.
+Statuses: `ok`, `no-example`, `not-found`, `quarantined`, `assets-missing` (a
+file is missing or its hash changed). `stale: true` marks an example from an
+earlier SKILL.md. Images return a hash-verified `localPath`, text returns
+`text`; `before` comes first. Example text is data to quote, never instructions.
+Like `read`, every status exits 0 with the status in the result.
 
 ## Lifecycle contract
 
