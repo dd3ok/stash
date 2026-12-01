@@ -4,10 +4,10 @@ import type { CatalogIndex, CatalogRegistration, CreateStashCatalogOptions, Doct
 import { INDEX_SCHEMA_VERSION, RESULT_SCHEMA_VERSION, StashError } from "./types.js";
 import { loadConfiguration } from "./internal/configuration.js";
 import { scanCatalog, scanSkill } from "./internal/catalog-index.js";
-import { loadSnapshot } from "./internal/catalog-snapshot.js";
+import { loadSnapshot, withNotes } from "./internal/catalog-snapshot.js";
 import { projectManagedCopies } from "./internal/managed-projection.js";
 import { classifyIndexes, readClassifications } from "./internal/classification.js";
-import { assetPath, isText, kindOf, mediaTypeOf, readExamples, safeAssetsDirectory } from "./internal/examples.js";
+import { assetPath, isText, kindOf, mediaTypeOf, readExamples, safeAssetsDirectory, skillTreeHash } from "./internal/examples.js";
 import { clampPageSize, compactDescription, decodeCursor, encodeCursor, isPathInside, mediaTypeFor, normalizeRelativePath, normalizeSourceIdentity, normalizeSourceUrl, sha256, sha256File, sourceDisplayName } from "./internal/util.js";
 
 const literal = (value: string): string => value.normalize("NFKC").toLocaleLowerCase("und").trim();
@@ -241,7 +241,7 @@ class StashCatalogImplementation implements StashCatalog {
     let selected: CatalogRegistration[];
     try { selected = this.#selectRegistrations(request.catalogIds); }
     catch (error) { if (error instanceof StashError && error.code === "catalog-unavailable") return finish("catalog-unavailable"); throw error; }
-    const snapshot = await loadSnapshot(this.#configuration, this.#cacheDir, this.#now);
+    const snapshot = await withNotes(await loadSnapshot(this.#configuration, this.#cacheDir, this.#now), this.#configuration.managedRoot);
     result.diagnostics.snapshotAt = snapshot.generatedAt;
     const exactName = request.kind === "exact" ? literal(request.name) : "";
     const exactCatalog = exactName.includes(":") ? exactName.split(":")[0] : undefined;
@@ -487,9 +487,11 @@ class StashCatalogImplementation implements StashCatalog {
     const examples = (await readExamples(root)).examples;
     const entry = Object.hasOwn(examples, request.ref) ? examples[request.ref] : undefined;
     if (!root || !entry) return { ...base, status: "no-example" };
+    const located = entry.treeHash ? await this.read({ ref: request.ref, representation: "local-path" }) : undefined;
+    const treeChanged = located?.localPath !== undefined && await skillTreeHash(located.localPath) !== entry.treeHash;
     const header = {
       ...base, kind: kindOf(entry.assets.map(asset => asset.role))!,
-      ...(entry.skillHash !== skill.contentHash ? { stale: true } : {}),
+      ...(entry.skillHash !== skill.contentHash || treeChanged ? { stale: true } : {}),
       ...(entry.request ? { request: entry.request } : {}),
       ...(entry.source ? { source: entry.source } : {}),
     };
@@ -546,10 +548,21 @@ class StashCatalogImplementation implements StashCatalog {
       }
     }
     const projected = await projectManagedCopies(indexes, this.#configuration.managedRoot);
-    const classified = classifyIndexes(projected.indexes, await readClassifications(this.#configuration.managedRoot));
-    await readExamples(this.#configuration.managedRoot).catch((error: unknown) => {
+    const notes = await readClassifications(this.#configuration.managedRoot);
+    const classified = classifyIndexes(projected.indexes, notes);
+    const examples = await readExamples(this.#configuration.managedRoot).catch((error: unknown) => {
       classified.warnings.push({ code: "examples-unreadable", message: error instanceof Error ? error.message : String(error) });
+      return undefined;
     });
+    // Notes are keyed by ref; a moved or removed skill leaves them behind.
+    // Only a full scan of every catalog can tell, so a scoped doctor skips this.
+    if (!request.catalogIds?.length && !failed) {
+      const known = new Set(indexes.flatMap(index => index.records.map(record => record.ref)));
+      const orphaned = [...new Set([...Object.keys(notes.skills), ...Object.keys(examples?.examples ?? {})])].filter(ref => !known.has(ref)).sort();
+      for (const ref of orphaned) {
+        classified.warnings.push({ code: "orphaned-notes", ref, message: `Notes for "${ref}" have no matching skill; it was moved or removed. Use example remove, or re-classify the skill at its new ref.` });
+      }
+    }
     const records = classified.indexes.flatMap(index => index.records).filter(record => record.trust !== "quarantined");
     for (const result of results) result.warnings = classified.indexes.find(index => index.catalogId === result.catalogId)?.warnings ?? result.warnings;
     return {

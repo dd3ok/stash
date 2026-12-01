@@ -176,7 +176,7 @@ test("refused registrations keep the previous example and the snapshot", async (
   const fx = await skill("pixelfx");
   await lifecycle.setExample({ ref: fx.ref, contentHash: fx.contentHash, result: await file("fx.gif", GIF), request: "first" });
   const revision = path.join(options.managedRoot, ".stash", "revision");
-  const before = await readFile(revision, "utf8");
+  const before = await readFile(revision, "utf8").catch(() => "");
   const refuse = (request: Partial<Parameters<typeof lifecycle.setExample>[0]>, code: string) =>
     assert.rejects(lifecycle.setExample({ ref: fx.ref, contentHash: fx.contentHash, ...request }), { code });
 
@@ -198,7 +198,7 @@ test("refused registrations keep the previous example and the snapshot", async (
     t.diagnostic("symlink creation is not permitted here; link rejection not exercised");
   }
 
-  assert.equal(await readFile(revision, "utf8"), before);
+  assert.equal(await readFile(revision, "utf8").catch(() => ""), before);
   const shown = await (await createStashCatalog(options)).example({ ref: fx.ref });
   assert.equal(shown.status, "ok");
   assert.equal(shown.request, "first");
@@ -210,7 +210,7 @@ test("an unreadable example index never blocks browsing and refuses writes witho
   await lifecycle.setExample({ ref: fx.ref, contentHash: fx.contentHash, result: await file("fx.gif", GIF) });
   await writeFile(path.join(options.managedRoot, ".stash", "examples.json"), "{broken");
   const revision = path.join(options.managedRoot, ".stash", "revision");
-  const before = await readFile(revision, "utf8");
+  const before = await readFile(revision, "utf8").catch(() => "");
   const catalog = await createStashCatalog(options);
   await catalog.refresh();
   const listed = await catalog.resolve({ kind: "list" });
@@ -221,5 +221,39 @@ test("an unreadable example index never blocks browsing and refuses writes witho
   assert.ok((await catalog.doctor()).warnings?.some(warning => warning.code === "examples-unreadable"));
   await assert.rejects(lifecycle.setExample({ ref: fx.ref, contentHash: fx.contentHash, result: await file("fx.gif", GIF) }), { code: "invalid-example" });
   await assert.rejects(lifecycle.removeExample({ ref: fx.ref }), { code: "invalid-example" });
-  assert.equal(await readFile(revision, "utf8"), before);
+  assert.equal(await readFile(revision, "utf8").catch(() => ""), before);
+});
+
+test("writing a note needs no rescan, yet cursors still follow the notes", async () => {
+  const { options, skill, lifecycle } = await fixture();
+  const catalog = await createStashCatalog(options);
+  const page = await catalog.resolve({ kind: "list", pageSize: 2 });
+  const revision = path.join(options.managedRoot, ".stash", "revision");
+  const before = await readFile(revision, "utf8").catch(() => "");
+  const fx = await skill("pixelfx");
+  await lifecycle.classify({ ref: fx.ref, contentHash: fx.contentHash, group: "game-art", purpose: "픽셀 효과 애니메이션" });
+  assert.equal(await readFile(revision, "utf8").catch(() => ""), before);
+  assert.equal((await catalog.resolve({ kind: "exact", name: "pixelfx" })).matches[0]?.group, "game-art");
+  assert.equal((await catalog.resolve({ kind: "list", pageSize: 2, cursor: page.page.nextCursor! })).status, "cursor-stale");
+});
+
+test("a changed script marks an opened example stale while the card stays", async () => {
+  const { root, options, file, skill, lifecycle } = await fixture();
+  const fx = await skill("pixelfx");
+  await lifecycle.setExample({ ref: fx.ref, contentHash: fx.contentHash, result: await file("fx.gif", GIF) });
+  const catalog = await createStashCatalog(options);
+  assert.equal((await catalog.example({ ref: fx.ref })).stale, undefined);
+  await writeFile(path.join(root, "media", "pixelfx", "render.py"), "print('new')\n");
+  assert.equal((await catalog.resolve({ kind: "exact", name: "pixelfx" })).matches[0]?.example?.kind, "result");
+  assert.equal((await catalog.example({ ref: fx.ref })).stale, true);
+});
+
+test("doctor reports notes left behind by a moved skill", async () => {
+  const { root, options, file, skill, lifecycle } = await fixture();
+  const minutes = await skill("minutes");
+  await lifecycle.classify({ ref: minutes.ref, contentHash: minutes.contentHash, group: "writing", purpose: "회의록 정리" });
+  await lifecycle.setExample({ ref: minutes.ref, contentHash: minutes.contentHash, result: await file("m.txt", "notes") });
+  await rename(path.join(root, "writing"), path.join(root, "notes"));
+  const report = await (await createStashCatalog(options)).doctor();
+  assert.deepEqual(report.warnings?.filter(w => w.code === "orphaned-notes").map(w => w.ref), [minutes.ref]);
 });

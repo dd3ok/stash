@@ -51,15 +51,18 @@ do not certify semantic judgment.
 
 ## Cache
 
-One aggregate JSON snapshot includes scan results, verified copy projection,
-local classification and example summaries (never example files). Warm reads load this file and check configuration plus a
-small lifecycle revision; they do not reopen every skill or lifecycle record.
+One aggregate JSON snapshot holds scan results and verified copy projection.
+Local notes (classification, keywords, example summaries) are merged at read
+time from their two small files, so writing a note never forces a rescan.
+Warm reads load the snapshot, the notes and a small lifecycle revision; they
+do not reopen every skill or lifecycle record.
 
 Missing/corrupt cache and configuration changes rebuild it. Lifecycle writes
-invalidate it; reads refuse an active lifecycle lock. Builders compare revision
+(not note writes) invalidate it; reads refuse an active lifecycle lock. Builders compare revision
 before/after scanning and atomically publish only a consistent snapshot.
 Concurrent readers can duplicate a rebuild; no daemon or extra locking service
-is needed. Cursors bind filters and snapshot content, not refresh timestamps.
+is needed. Cursors bind filters, snapshot content and notes, not refresh
+timestamps.
 The same snapshot records per-catalog scan failures. A scoped lookup or exact
 ref can use healthy catalogs; requests needing an unavailable catalog report
 `catalog-unavailable`, never a misleading complete count. `refresh` reports

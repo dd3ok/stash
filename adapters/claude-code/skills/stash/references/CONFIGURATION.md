@@ -40,7 +40,8 @@ hash) with files in `.stash/examples/` (by content hash); they also work for
 external refs.
 
 Cache contains one disposable aggregate snapshot. Missing/invalid cache or
-changed registrations rebuild it; lifecycle writes invalidate it. Outside edits
+changed registrations rebuild it; lifecycle writes invalidate it, while note
+writes (classify, keyword, example) are read directly and need no rebuild. Outside edits
 require `refresh`. `read --expected-hash` still checks current content.
 
 After configuration changes, run `refresh --json`. Use `doctor --json` to
